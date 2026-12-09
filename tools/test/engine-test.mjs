@@ -5,7 +5,7 @@ import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { file
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ctx = vm.createContext({ console });
 for (const f of ['js/policy.js', 'js/state.js', 'js/engine.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
-vm.runInContext('globalThis.__E={YM,pmt,nper,qinganLadder,rateAt,loanLadder,loanTiming,schedule,loanSummary,byYear,prepayEffect,stress,holdMonthly,rentTax,rateFrom,breachLoan,rentStart,rentLoan,isRefi,rentRows,refiCost,refiCompare,rentCompare,rentBreakeven,POLICY,DEF,norm,DT,holdRate,nextRateDrop,saleDates,saleCalc,saleScan}', ctx);
+vm.runInContext('globalThis.__E={YM,pmt,nper,qinganLadder,rateAt,loanLadder,loanTiming,schedule,loanSummary,byYear,prepayEffect,stress,holdMonthly,rentTax,rateFrom,breachLoan,rentStart,rentLoan,isRefi,rentRows,refiCost,refiCompare,rentCompare,rentBreakeven,POLICY,DEF,norm,DT,holdRate,nextRateDrop,saleDates,saleCalc,saleScan,rentFlow,DATA_V}', ctx);
 const E = ctx.__E;
 
 let fail = 0, pass = 0;
@@ -172,9 +172,42 @@ const scan = E.saleScan(SS, '2026-01', '2028-01', 36);
 const jump = scan.findIndex(x => x.self.selfOK);
 ok('逐月掃描：滿 6 年那個月起可用自住優惠', scan.length === 36 && jump > 0 && scan[jump].ym === '2030-03' && !scan[jump - 1].self.selfOK, scan[jump] && scan[jump].ym);
 
+// ---------- 12d. 沒有單據：報稅扣 3%，實拿扣實際付的費用；另一種申報方式的稅
+const cashA = 16e6 * 0.02 + 10000;
+ok('沒有單據：課稅所得扣 3%（上限 30 萬）', near(snc.gain, 16e6 - 10e6 - 2e5 - 3e5 - 2e5, 0.01), snc.gain);
+ok('沒有單據：實拿扣實際仲介費＋其他', near(snc.cash, cashA, 0.01) && near(snc.net, 16e6 - cashA - snc.landTax - snc.tax - balAt, 0.01), [snc.cash, snc.net]);
+ok('有單據：fee＝cash', near(sa.fee, cashA, 0.01) && near(sa.cash, cashA, 0.01));
+ok('另一種申報方式的稅', near(sa.altTax, Math.max(0, 16e6 - 10e6 - 2e5 - 3e5 - 2e5 - 4e6) * 0.1, 0.01) && near(snc.altTax, sa.tax, 0.01), [sa.altTax, snc.altTax, sa.tax]);
+const s45 = E.saleCalc({ ...SS, sale: { ...SS.sale, date: '2026-01-10', feeMode: 'nocert' } }, '2026-01');
+ok('沒有單據＋未滿 2 年：稅用 3% 費用、45%', s45.rate === 45 && near(s45.tax, (16e6 - 10e6 - 2e5 - 3e5 - 2e5) * 0.45, 0.01) && near(s45.altTax, (16e6 - 10e6 - 2e5 - cashA - 2e5) * 0.45, 0.01));
+
+// ---------- 12e. 出租期間現金流（出售頁「依出租計畫」）
+const zH = { mgmt: 0, mgmtPer: 'm', houseTax: 0, landTax: 0, selfRate: 1, incomeRate: 0 };
+const zR = { start: '2027-01', rent: 30000, growth: 0, vac: 0, mgmtBy: 'owner', repair: 0, myRent: 0, breach: false, newRate: '', mode: 'normal' };
+const F0 = E.rentFlow({ loan: L, hold: zH, rent: zR }, 'normal', '2027-01', '2029-01');
+ok('出租現金流：只有租金＝月租 × 月數', F0.months === 24 && near(F0.sum, 30000 * 24, 0.01), F0);
+const F1 = E.rentFlow({ loan: L, hold: zH, rent: { ...zR, growth: 10, myRent: 20000 } }, 'normal', '2027-01', '2029-04');
+ok('租金每滿 12 個月成長、自己的房租也成長', F1.months === 27 && near(F1.parts.income, 30000 * (12 + 12 * 1.1 + 3 * 1.21), 0.01) && near(F1.parts.myRent, -20000 * (12 + 12 * 1.1 + 3 * 1.21), 0.01), F1.parts);
+const F2 = E.rentFlow({ loan: L, hold: { ...zH, houseTax: 12000, landTax: 1200, incomeRate: 12 }, rent: { ...zR, vac: 1 } }, 'normal', '2027-01', '2028-01');
+ok('空租、租賃所得稅、房屋稅地價稅差', near(F2.parts.income, 30000 * 11, 0.01) && near(F2.parts.tax, -30000 * 0.57 * 0.12 * 11, 0.01) && near(F2.parts.hold, -12 * (1500 - 1000 + 500 - 100), 0.01), F2.parts);
+const F3 = E.rentFlow({ loan: L, hold: zH, rent: { ...zR, breach: true, breachRate: 2.75 } }, 'normal', '2027-01', '2028-01');
+const bR = E.schedule(E.breachLoan(L, '2027-01', 2.75)), sR = E.schedule(L), sumB = (A, a, b) => A.filter(x => x.ym >= a && x.ym < b).reduce((t, x) => t + x.base, 0);
+ok('新青安違規：多付的月付算進去', near(F3.parts.pay, -(sumB(bR, '2027-01', '2028-01') - sumB(sR, '2027-01', '2028-01')), 0.01) && F3.parts.pay < 0);
+ok('出售日在出租前：沒有現金流', E.rentFlow({ loan: L, hold: zH, rent: zR }, 'normal', '2027-01', '2026-06').sum === 0);
+const SR = { ...SS, hold: zH, rent: { ...zR, start: '2028-01' } };
+const sr2 = E.saleCalc(SR, '2026-01', { rented: true }), ss2 = E.saleCalc(SR, '2026-01');
+ok('出售頁：合計＝賣房實拿＋出租期間現金流；自住的現金流＝0', near(sr2.total, sr2.net + sr2.cf, 0.01) && near(sr2.cf, 30000 * 26, 0.01) && ss2.cf === 0 && ss2.total === ss2.net, [sr2.cf, sr2.flow && sr2.flow.months]);
+const scan2 = E.saleScan(SR, '2026-01', '2028-06', 3);
+ok('逐月掃描也有合計', scan2.every(x => near(x.rent.total, x.rent.net + x.rent.cf, 0.01)) && scan2[1].rent.flow.months === scan2[0].rent.flow.months + 1);
+
+// ---------- 12f. 每年彙總記錄月份範圍（圖表最後一年標月份用）
+const By = E.byYear(E.schedule(L));
+ok('byYear 月份範圍', By[0].m0 === '2024-04' && By[0].m1 === '2024-12' && By[0].n === 9 && By[1].m0 === '2025-01' && By[1].m1 === '2025-12');
+ok('設定檔：租金成長預設 1%，原本的值保留', E.norm({}).rent.growth === 1 && E.norm({ rent: { rent: 1 } }).rent.growth === 1 && E.norm({ rent: { growth: 0 } }).rent.growth === 0 && E.norm({}).v === 5);
+
 // ---------- 13. 設定檔轉換（舊版也能匯入）
 const d0 = E.norm({});
-ok('空資料補預設', d0.v === 4 && d0.house.btype === '大樓' && d0.house.park === false && d0.view.mk.age === '5' && d0.view.mk.soc === true && d0.loan.rateMode === 'single' && d0.view.rng === '10' && d0.view.from === 'disb' && d0.rent.breach === false);
+ok('空資料補預設', d0.v === E.DATA_V && d0.house.btype === '大樓' && d0.house.park === false && d0.view.mk.age === '5' && d0.view.mk.soc === true && d0.loan.rateMode === 'single' && d0.view.rng === '10' && d0.view.from === 'disb' && d0.rent.breach === false);
 const v1 = E.norm({ src: 'mine', mine: { v: 1, name: 'x', loan: { amt: 992, disb: '2023-10-21', rateMode: 'qingan', qa: { sub: 1.775 } }, stressBp: 50, rent: { qingan: true, breachRate: '' } }, ui: { tab: 'S' } });
 ok('v1 我的資料：搬出 mine、碼數轉百分比、qingan 不沿用', v1.loan.amt === 992 && v1.loan.rateMode === 'qingan' && v1.stressPct === 0.5 && v1.rent.breach === false && !('qingan' in v1.rent) && !('name' in v1) && v1.view.tab === 'L');
 const v2 = E.norm({ data: { v: 2, loan: { amt: 500 }, rent: { breach: true, newRate: 2.4 } } });
@@ -184,7 +217,7 @@ ok('v2 localStorage 的 ui 搬進 view', v2u.view.tab === 'R' && v2u.view.cv ===
 const bad = E.norm({ loan: { rateMode: 'xx', pre: 'x' }, view: { tab: 'Z', rng: 7 } });
 ok('不合法的值改回預設', bad.loan.rateMode === 'single' && Array.isArray(bad.loan.pre) && bad.view.tab === 'L' && bad.view.rng === '10');
 const v3 = E.norm({ v: 3, house: { city: 'b', dist: '南區', rooms: 3, ping: 31.9 }, view: { fold: { market: 1 }, mk: { age: '10' } } });
-ok('v3 → v4：房屋補完工年、型態、車位，保留原值與收合', v3.v === 4 && v3.house.rooms === 3 && v3.house.built === '' && v3.house.btype === '大樓' && v3.house.park === false && v3.view.fold.market === 1 && v3.view.mk.age === '10' && v3.view.mk.type === 'same');
+ok('v3 → v4：房屋補完工年、型態、車位，保留原值與收合', v3.v === E.DATA_V && v3.v >= 4 && v3.house.rooms === 3 && v3.house.built === '' && v3.house.btype === '大樓' && v3.house.park === false && v3.view.fold.market === 1 && v3.view.mk.age === '10' && v3.view.mk.type === 'same');
 ok('舊的明細分頁（Y）改回房貸頁', E.norm({ view: { tab: 'Y' } }).view.tab === 'L' && E.norm({ view: { tab: 'X' } }).view.tab === 'X');
 ok('社區實價預設：含車位、不篩、不算 1 樓；房屋多車位坪數與車位價', (d => d.view.cm.mode === 'all' && d.view.cm.rooms.length === 0 && d.view.cm.no1 === true && d.house.carPing === '' && d.house.carPrice === '' && d.house.comm === null)(E.norm({})));
 ok('社區實價設定保留', E.norm({ view: { cm: { mode: 'ex', rooms: [2] } } }).view.cm.rooms[0] === 2 && E.norm({ view: { cm: { mode: 'ex' } } }).view.cm.sort === 'ym');
