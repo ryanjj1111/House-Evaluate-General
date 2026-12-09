@@ -5,6 +5,8 @@
 // 不處理：textarea、pre、code、script、style、可編輯區、.noic；下拉選單（option）放不了圖示，只拿掉 emoji。
 // 狀態類（勾、禁止、警告…）在一般文字裡會帶顏色；放在本來就有顏色的地方（例如提示框）就跟著那個顏色。
 const ICP={
+"eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+"history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>",
 "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M4.929 4.929 19.07 19.071\"/>",
 "banknote": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>",
 "book-open": "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"/>",
@@ -41,7 +43,7 @@ const ICP={
 "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"
 };
 function ic(n,c){const p=ICP[n];if(!p)return'';return`<svg class="i${n=='tick'?' i-tick':''}${c?' '+c:''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n=='tick'?2.2:1.75}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`}
-const EMI={'✅':['tick','ok'],'✓':['tick','ok'],'⚠':['triangle-exclamation-point','wn'],'⏳':['hourglass','mut'],'🚫':['ban','bad'],'⛔':['ban','bad'],'❌':['x','wn'],'🏠':['house'],'🔑':['key-round'],'💸':['hand-coins'],'📅':['calendar'],'⚙':['settings'],'💰':['coins'],'📌':['pin'],'🔁':['repeat'],'⬆':['upload'],'⬇':['download'],'↺':['rotate-ccw'],'📖':['book-open'],'📋':['clipboard-list'],'🏘':['map-pin-house'],'💾':['save'],'📈':['chart-line'],'📝':['notebook-pen'],'🧾':['receipt'],'🗓':['calendar-range'],'🚀':['rocket'],'📐':['ruler'],'📚':['library'],'✕':['x'],'🗑':['trash'],'🏦':['landmark'],'💵':['banknote'],'🌡':['thermometer'],'ℹ':['info'],'🏷':['tag'],'🌱':['sprout']};
+const EMI={'👀':['eye'],'🕘':['history'],'✅':['tick','ok'],'✓':['tick','ok'],'⚠':['triangle-exclamation-point','wn'],'⏳':['hourglass','mut'],'🚫':['ban','bad'],'⛔':['ban','bad'],'❌':['x','wn'],'🏠':['house'],'🔑':['key-round'],'💸':['hand-coins'],'📅':['calendar'],'⚙':['settings'],'💰':['coins'],'📌':['pin'],'🔁':['repeat'],'⬆':['upload'],'⬇':['download'],'↺':['rotate-ccw'],'📖':['book-open'],'📋':['clipboard-list'],'🏘':['map-pin-house'],'💾':['save'],'📈':['chart-line'],'📝':['notebook-pen'],'🧾':['receipt'],'🗓':['calendar-range'],'🚀':['rocket'],'📐':['ruler'],'📚':['library'],'✕':['x'],'🗑':['trash'],'🏦':['landmark'],'💵':['banknote'],'🌡':['thermometer'],'ℹ':['info'],'🏷':['tag'],'🌱':['sprout']};
 const EMI_RE=new RegExp('\\p{Regional_Indicator}{2}\\s?|(?:'+Object.keys(EMI).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\uFE0F?','gu');
 // 整個畫面都換（含使用說明、ⓘ 說明小視窗）
 const EMI_ROOTS='body';

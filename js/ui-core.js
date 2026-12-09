@@ -1,8 +1,10 @@
 // 房屋試算｜畫面共用：格式、儲存、欄位、收合、分頁、使用說明。計算都在 engine.js。
 // 資料只存在這個瀏覽器（localStorage），可匯出／匯入 JSON；「↺ 重置」回到預設值。
-const KEY = 'hc-v2', OLD = 'hc-v1', GKEY = 'hc-gd';
+const KEY = 'hc-v2', OLD = 'hc-v1', GKEY = 'hc-gd', BKEY = 'hc-bak', BMAX = 3;
 const NOW = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })();
+const TODAY = (() => { const d = new Date(); return NOW + '-' + String(d.getDate()).padStart(2, '0'); })();
 let S = norm(DEF);
+let DEMO = false;   // 示範模式：載入虛構資料，所有修改都不存檔
 const V = () => S.view;
 const $ = id => document.getElementById(id);
 
@@ -25,11 +27,55 @@ function load() {
  if (!o) { try { const old = JSON.parse(localStorage.getItem(OLD) || 'null'); if (old && old.mine) o = { ...old.mine, ui: old.ui }; } catch (e) { } }
  S = norm(o || DEF);
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ data: S })); } catch (e) { } }
+function save() { if (DEMO) return; try { localStorage.setItem(KEY, JSON.stringify({ data: S })); } catch (e) { } }
 function resetD() {
- if (!confirm('清除目前所有設定，回到預設值？（建議先匯出備份）')) return;
+ if (DEMO) { toast('示範模式中不能重置，請先離開示範'); return; }
+ if (!confirm('清除目前所有設定，回到預設值？（會先自動存一份還原點）')) return;
+ backup('重置前');
  try { localStorage.removeItem(KEY); localStorage.removeItem(OLD); } catch (e) { }
- S = norm(DEF); save(); build(); toast('已回到預設值');
+ S = norm(DEF); save(); build(); toast('已回到預設值，可以從「🕘 還原點」復原');
+}
+
+// ---------- 還原點：匯入、重置、還原之前自動存一份（只存在這個瀏覽器，最多 BMAX 份，新的在前）
+function bakList() { try { const a = JSON.parse(localStorage.getItem(BKEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && x.data) : []; } catch (e) { return []; } }
+function backup(why) {
+ if (DEMO) return;
+ try { const a = bakList(); a.unshift({ t: new Date().toISOString(), why, data: clone(S) }); localStorage.setItem(BKEY, JSON.stringify(a.slice(0, BMAX))); } catch (e) { }
+ renderBak();
+}
+const bakT = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return isNaN(d) ? '—' : `${d.getFullYear()}/${z(d.getMonth() + 1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+function renderBak() {
+ const el = $('bakL'); if (!el) return;
+ const a = bakList();
+ el.innerHTML = a.length ? a.map((b, i) => { const L = b.data.loan || {}, H = b.data.house || {};
+   return `<div class="bk"><span><b>${bakT(b.t)}</b>　${esc(b.why)}<small class="h">（貸款 ${esc(L.amt)} 萬・取得價 ${esc(H.price)} 萬）</small></span><button onclick="restoreBak(${i})">還原</button></div>`; }).join('') +
+   `<div class="h">匯入、重置、還原之前會自動存一份，最多留 ${BMAX} 份。只存在這個瀏覽器，換手機還是要用匯出的設定檔。</div>`
+  : `<div class="h">還沒有還原點。匯入、重置之前會自動存一份，最多留 ${BMAX} 份。</div>`;
+}
+function tgBak() { const el = $('bakL'), op = el.style.display === 'none'; el.style.display = op ? 'block' : 'none'; $('bakB').classList.toggle('on', op); if (op) renderBak(); }
+function restoreBak(i) {
+ if (DEMO) { toast('示範模式中不能還原，請先離開示範'); return; }
+ const b = bakList()[i]; if (!b) return;
+ if (!confirm(`還原到 ${bakT(b.t)}（${b.why}）的設定？目前的設定會先存成一份還原點。`)) return;
+ backup('還原前');
+ S = norm(b.data); save(); build(); toast('已還原 ' + bakT(b.t) + ' 的設定');
+}
+
+// ---------- 示範模式：給別人看時用虛構資料，不動到自己的設定（重新整理也會回到自己的資料）
+function demoOn() {
+ if (DEMO) return;
+ const v = clone(S.view);
+ DEMO = true;
+ S = norm({ ...clone(DEMO_DATA), view: { ...v, open: {} } });
+ build(); demoUI(); window.scrollTo(0, 0);
+ toast('示範模式：虛構的房子，修改不會存檔');
+}
+function demoOff() { if (!DEMO) return; DEMO = false; load(); build(); demoUI(); toast('已回到你的資料'); }
+function demoUI() {
+ document.body.classList.toggle('demo', DEMO);
+ $('demoBar').style.display = DEMO ? 'flex' : 'none';
+ $('demoB').classList.toggle('on', DEMO);
+ $('demoB').title = DEMO ? '離開示範，回到你的資料' : '用虛構的房子給別人看，不會動到你的資料';
 }
 function expJson() {
  const d = new Date(), z = n => String(n).padStart(2, '0'), name = `房屋試算-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}.json`;
@@ -40,12 +86,14 @@ function expJson() {
 }
 function impJson(inp) {
  const f = inp.files && inp.files[0]; if (!f) return;
+ if (DEMO) { inp.value = ''; toast('示範模式中不能匯入，請先離開示範'); return; }
  const rd = new FileReader();
  rd.onload = () => {
   try {
    const o = JSON.parse(rd.result), d = o && o.data ? o.data : o;
    if (!d || !d.loan) throw new Error('格式不對');
-   S = norm(d); save(); build(); toast('已匯入設定檔');
+   backup('匯入前');
+   S = norm(d); save(); build(); toast('已匯入設定檔，原本的設定存成還原點');
   } catch (e) { toast('匯入失敗：' + e.message); }
   inp.value = '';
  };
