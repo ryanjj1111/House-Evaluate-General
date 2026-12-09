@@ -139,9 +139,9 @@ function byYear(rows) {
  const M = new Map();
  for (const x of rows) {
   const y = x.ym.slice(0, 4);
-  if (!M.has(y)) M.set(y, { y, pay: 0, int: 0, prin: 0, extra: 0, bal: 0, rMin: x.r, rMax: x.r, n: 0, grace: 0 });
+  if (!M.has(y)) M.set(y, { y, pay: 0, int: 0, prin: 0, extra: 0, bal: 0, rMin: x.r, rMax: x.r, n: 0, grace: 0, m0: x.ym, m1: x.ym });
   const o = M.get(y);
-  o.pay += x.pay; o.int += x.int; o.prin += x.prin; o.extra += x.extra; o.bal = x.bal; o.n++; o.grace += x.grace ? 1 : 0;
+  o.m1 = x.ym; o.pay += x.pay; o.int += x.int; o.prin += x.prin; o.extra += x.extra; o.bal = x.bal; o.n++; o.grace += x.grace ? 1 : 0;
   o.rMin = Math.min(o.rMin, x.r); o.rMax = Math.max(o.rMax, x.r);
  }
  return [...M.values()];
@@ -304,11 +304,14 @@ function saleCalc(S, now, opt = {}) {
  const price = X.priceMode === 'fixed' && +X.price > 0 ? +X.price * 1e4 : est * Math.pow(1 + g, yrs);
  const rs = YM.ok((S.rent || {}).start) ? S.rent.start : null;
  const rented = !!opt.rented && rs && YM.p(rs) <= YM.p(DT.ym(sale));
- // 費用：有單據＝仲介費＋其他；沒單據＝成交價 3%，上限 30 萬
- const broker = price * (+X.brokerPct || 0) / 100, other = +X.other || 0;
- const fee = X.feeMode === 'nocert' ? Math.min(price * P.noCertPct / 100, P.noCertCap) : broker + other;
+ // 費用：實際付出去的（cash）一定是仲介費＋其他，算實拿用這個。
+ // 報稅可以減除的（fee）：有單據＝仲介費＋其他；沒單據＝成交價 3%，上限 30 萬。算課稅所得用這個。
+ const broker = price * (+X.brokerPct || 0) / 100, other = +X.other || 0, cash = broker + other;
+ const noCert = Math.min(price * P.noCertPct / 100, P.noCertCap);
+ const nc = X.feeMode === 'nocert', fee = nc ? noCert : cash, altFee = nc ? cash : noCert;
  const cost = (+H.price || 0) * 1e4, buyCost = +H.buyCost || 0, improve = (+H.improve || 0) * 1e4, landGain = (+X.landGain || 0) * 1e4;
- const gain = price - cost - buyCost - improve - fee - landGain;
+ const gainOf = f => price - cost - buyCost - improve - f - landGain;
+ const gain = gainOf(fee);
  // 自住優惠
  const selfFull = sale >= DT.addY(D.self, P.self.years);
  const why = [];
@@ -317,9 +320,9 @@ function saleCalc(S, now, opt = {}) {
  if (X.usedSelf) why.push(`${P.self.years} 年內已經用過自住優惠`);
  const selfOK = !why.length;
  const rate = holdRate(D.buy, sale);
- let tax, taxNote;
- if (selfOK) { tax = Math.max(0, gain - P.self.exempt) * P.self.rate / 100; taxNote = `自住優惠：${P.self.exempt / 1e4} 萬以內免稅，超過部分 ${P.self.rate}%`; }
- else { tax = Math.max(0, gain) * rate / 100; taxNote = `稅率 ${rate}%`; }
+ const taxOf = g => selfOK ? Math.max(0, g - P.self.exempt) * P.self.rate / 100 : Math.max(0, g) * rate / 100;
+ const tax = taxOf(gain), altTax = taxOf(gainOf(altFee));
+ const taxNote = selfOK ? `自住優惠：${P.self.exempt / 1e4} 萬以內免稅，超過部分 ${P.self.rate}%` : `稅率 ${rate}%`;
  // 土地增值稅
  const landSelf = !rented && !X.landUsed;
  const landTax = landGain * (landSelf ? POLICY.landInc.self : POLICY.landInc.normal) / 100;
@@ -327,8 +330,35 @@ function saleCalc(S, now, opt = {}) {
  const rows = rented ? rentRows(S) : schedule(S.loan), pS = YM.p(DT.ym(sale));
  const before = rows.filter(x => YM.p(x.ym) < pS);
  const loanBal = before.length ? before[before.length - 1].bal : (rows.length && YM.p(rows[0].ym) >= pS ? (+S.loan.amt || 0) * 1e4 : 0);
- const net = price - fee - landTax - tax - loanBal;
- return { sale, price, fee, broker, other, cost, buyCost, improve, landGain, gain, rate, selfOK, why, tax, taxNote, landSelf, landTax, loanBal, net, rented, held: holdYears(D.buy, sale), next: nextRateDrop(D.buy, sale) };
+ const net = price - cash - landTax - tax - loanBal;
+ // 出租路線：出租期間每個月比自住多（少）的現金流加總，合計＝實拿＋出租期間現金流（一直自住的現金流當基準 0）
+ const flow = rented ? rentFlow(S, (S.rent || {}).mode, rs, DT.ym(sale)) : null, cf = flow ? flow.sum : 0;
+ return { sale, price, fee, cash, broker, other, feeMode: nc ? 'nocert' : 'actual', altFee, altTax, cost, buyCost, improve, landGain, gain, rate, selfOK, why, tax, taxNote, landSelf, landTax, loanBal, net, flow, cf, total: net + cf, rented, held: holdYears(D.buy, sale), next: nextRateDrop(D.buy, sale) };
+}
+
+// 出租期間（from 起、到 to 的前一個月）每個月「出租 − 自住」的現金流加總。
+// 出租：租金（扣空租）− 租賃所得稅 − 房貸月付（出租後利率）− 管理費 − 房屋稅地價稅（出租稅率）− 修繕 − 自己租屋，第一個月再扣轉貸費用。
+// 自住：− 房貸月付 − 管理費 − 房屋稅地價稅（自住稅率）。
+// 市場月租和自己的房租每滿 12 個月依「租金每年成長」調一次。兩邊都扣全額月付，因為實拿已經各自扣掉當時的剩餘房貸。
+function rentFlow(S, modeKey, from, to) {
+ const M = POLICY.rentModes[modeKey] || POLICY.rentModes.normal, H = S.hold || {}, Rn = S.rent || {}, h = holdMonthly(H);
+ const p0 = YM.p(from), p1 = YM.p(to), g = (+Rn.growth || 0) / 100;
+ const parts = { income: 0, tax: 0, pay: 0, hold: 0, repair: 0, myRent: 0, refi: 0 };
+ if (!(p1 > p0)) return { months: 0, sum: 0, parts, mode: modeKey, g };
+ const idx = rows => { const m = new Map(); for (const x of rows) m.set(x.ym, x.base); return m; };
+ const sP = idx(schedule(S.loan)), rP = idx(rentRows(S));
+ const vac = M.noVac ? 0 : Math.min(12, Math.max(0, +Rn.vac || 0)), on = (12 - vac) / 12, selfRate = +H.selfRate || 1;
+ const holdS = h.mgmt + h.houseTax + h.landTax;
+ const holdR = (Rn.mgmtBy === 'tenant' ? 0 : h.mgmt) + h.houseTax / selfRate * M.houseRate + h.landTax * M.landX;
+ for (let p = p0; p < p1; p++) {
+  const ym = YM.s(p), up = Math.pow(1 + g, Math.floor((p - p0) / 12)), m = (+Rn.rent || 0) * up * M.factor;
+  parts.income += m * on; parts.tax -= rentTax(m, M, H.incomeRate) * on;
+  parts.pay -= (rP.get(ym) || 0) - (sP.get(ym) || 0);
+  parts.hold -= holdR - holdS;
+  parts.repair -= +Rn.repair || 0; parts.myRent -= (+Rn.myRent || 0) * up;
+ }
+ parts.refi = -refiCost(S).total;
+ return { months: p1 - p0, sum: Object.values(parts).reduce((a, b) => a + b, 0), parts, mode: modeKey in POLICY.rentModes ? modeKey : 'normal', g };
 }
 const ymTxtE = s => String(s || '').replace('-', '/');
 function holdYears(buy, sale) { return (Date.parse(sale) - Date.parse(buy)) / (365.2425 * 864e5); }
@@ -342,4 +372,4 @@ function saleScan(S, now, from, n) {
  return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { YM, pmt, nper, qinganLadder, rateAt, loanLadder, loanTiming, schedule, scheduleRaw, loanSummary, byYear, prepayEffect, stress, holdMonthly, rentTax, rateFrom, breachLoan, rentStart, rentLoan, isRefi, rentRows, refiCost, refiCompare, rentCompare, rentBreakeven, DT, holdRate, nextRateDrop, saleDates, saleCalc, saleScan };
+if (typeof module !== 'undefined') module.exports = { YM, pmt, nper, qinganLadder, rateAt, loanLadder, loanTiming, schedule, scheduleRaw, loanSummary, byYear, prepayEffect, stress, holdMonthly, rentTax, rateFrom, breachLoan, rentStart, rentLoan, isRefi, rentRows, refiCost, refiCompare, rentCompare, rentBreakeven, DT, holdRate, nextRateDrop, saleDates, saleCalc, saleScan, rentFlow };

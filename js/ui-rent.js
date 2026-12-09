@@ -8,7 +8,7 @@ function rentS() { const d = { ...S, rent: { ...S.rent } }; if (!YM.ok(d.rent.st
 function buildRentInputs() {
  const q = S.loan.rateMode === 'qingan', br = q && S.rent.breach === true;
  $('holdIn').innerHTML = `<div class="g">${fld('hold.mgmt')}${fld('hold.mgmtPer')}${fld('hold.houseTax')}${fld('hold.landTax')}${fld('hold.selfRate')}${fld('hold.incomeRate')}</div>`;
- $('rentIn').innerHTML = `<div class="g">${fld('rent.start')}${fld('rent.rent')}${fld('rent.vac')}${fld('rent.mgmtBy')}${fld('rent.repair')}${fld('rent.myRent')}
+ $('rentIn').innerHTML = `<div class="g">${fld('rent.start')}${fld('rent.rent')}${fld('rent.growth')}${fld('rent.vac')}${fld('rent.mgmtBy')}${fld('rent.repair')}${fld('rent.myRent')}
   ${q ? fld('rent.breach') : ''}
   ${br ? fld('rent.breachRate', { ph: String(POLICY.qinganBreach.rate) }) : fld('rent.newRate')}</div>` +
   (!br && S.rent.newRate !== '' && S.rent.newRate != null ? `<div class="sub">🔁 轉貸設定</div><div class="g">${fld('rent.refi.yrs')}${fld('rent.refi.grace')}${fld('rent.refi.fee')}${fld('rent.refi.scriv')}${fld('rent.refi.setFee')}${fld('rent.refi.other')}${fld('rent.refi.penalty')}</div>

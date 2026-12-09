@@ -57,8 +57,10 @@ function drawMain() {
 
  let spec;
  if (mode === 'yr') {
-  const Y = byYear(A);
-  const info = i => { if (i < 0) { cvi.textContent = '按住圖表左右拖動，看每一年的本金與利息'; return; } const y = Y[i]; cvi.innerHTML = `<b>${y.y}</b>｜本金 ${w1(y.prin)} 萬｜利息 ${w1(y.int)} 萬${y.extra ? `｜提前還 ${w1(y.extra)} 萬` : ''}｜年底餘額 ${w1(y.bal)} 萬`; };
+  // 先用完整資料每年加總，再挑範圍碰到的年份：每一根都是整年。本來就不滿一年的（撥款年、還清年）在提示框標月份
+  const ys = new Set(A.map(x => x.ym.slice(0, 4))), Y = byYear(R.rows).filter(y => ys.has(y.y));
+  const part = y => y.n < 12 ? `（${+y.m0.slice(5)}～${+y.m1.slice(5)} 月）` : '';
+  const info = i => { if (i < 0) { cvi.textContent = '按住圖表左右拖動，看每一年的本金與利息'; return; } const y = Y[i]; cvi.innerHTML = `<b>${y.y}${part(y)}</b>｜本金 ${w1(y.prin)} 萬｜利息 ${w1(y.int)} 萬${y.extra ? `｜提前還 ${w1(y.extra)} 萬` : ''}｜年底餘額 ${w1(y.bal)} 萬`; };
   const ser = [];
   if (on('prin')) ser.push({ name: '本金', color: LC.prin, type: 'bar', stack: 1, data: Y.map(y => y.prin / 1e4) });
   if (on('int')) ser.push({ name: '利息', color: LC.int, type: 'bar', stack: 1, data: Y.map(y => y.int / 1e4) });

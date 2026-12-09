@@ -1,6 +1,6 @@
 // 房屋試算｜資料格式：預設值與舊設定檔轉換（純函式，不碰畫面與 localStorage；可用 node 測試）
 // 一份資料 S = { v, loan, stressPct, hold, rent, view }。view 是畫面偏好（圖表、收合、分頁），一起存、一起匯出。
-const DATA_V = 4;   // v4：房屋多了完工年、建物型態、車位；畫面多了租金行情的比對條件
+const DATA_V = 5;   // v4：房屋多了完工年、建物型態、車位；畫面多了租金行情的比對條件。v5：出租多了租金每年成長（growth，%）
 const DEF = {
  v: DATA_V,
  loan: {
@@ -14,7 +14,7 @@ const DEF = {
   buyDate: '', price: 1000, buyCost: 0, improve: 0, selfSince: '' },   // 取得日（所有權登記日，留空＝撥款日）、取得價（萬）、取得費用（元）、改良（萬）、設籍自住起日
  sale: { date: '', priceMode: 'growth', est: '', growth: 1.5, price: '', brokerPct: 2, other: 10000, feeMode: 'actual', landGain: 0, usedSelf: false, landUsed: false, path: 'self' },
  hold: { mgmt: 2500, mgmtPer: 'm', houseTax: 3000, landTax: 300, selfRate: 1, incomeRate: 12 },
- rent: { start: '', rent: 28000, vac: 1, mgmtBy: 'owner', repair: 1000, myRent: 22000, breach: false, newRate: '', breachRate: '', mode: 'normal',
+ rent: { start: '', rent: 28000, growth: 1, vac: 1, mgmtBy: 'owner', repair: 1000, myRent: 22000, breach: false, newRate: '', breachRate: '', mode: 'normal',
   refi: { yrs: '', grace: 0, fee: 5000, scriv: 8000, setFee: '', other: 3000, penalty: 0 } },   // refi：轉貸（出租前先轉成一般房貸）
  view: {
   tab: 'L', cv: 'bal',
