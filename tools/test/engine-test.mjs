@@ -5,7 +5,7 @@ import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { file
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ctx = vm.createContext({ console });
 for (const f of ['js/policy.js', 'js/state.js', 'js/engine.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
-vm.runInContext('globalThis.__E={YM,pmt,nper,qinganLadder,rateAt,loanLadder,loanTiming,schedule,loanSummary,byYear,prepayEffect,stress,holdMonthly,rentTax,rateFrom,breachLoan,rentStart,rentLoan,isRefi,rentRows,refiCost,refiCompare,rentCompare,rentBreakeven,POLICY,DEF,norm,DT,holdRate,nextRateDrop,saleDates,saleCalc,saleScan,rentFlow,DATA_V}', ctx);
+vm.runInContext('globalThis.__E={YM,pmt,nper,qinganLadder,rateAt,loanLadder,loanTiming,schedule,loanSummary,byYear,prepayEffect,stress,holdMonthly,rentTax,rateFrom,breachLoan,rentStart,rentLoan,isRefi,rentRows,refiCost,refiCompare,rentCompare,rentBreakeven,POLICY,DEF,norm,DT,holdRate,nextRateDrop,saleDates,saleCalc,saleScan,rentFlow,DATA_V,DEMO_DATA}', ctx);
 const E = ctx.__E;
 
 let fail = 0, pass = 0;
@@ -222,6 +222,14 @@ ok('舊的明細分頁（Y）改回房貸頁', E.norm({ view: { tab: 'Y' } }).vi
 ok('社區實價預設：含車位、不篩、不算 1 樓；房屋多車位坪數與車位價', (d => d.view.cm.mode === 'all' && d.view.cm.rooms.length === 0 && d.view.cm.no1 === true && d.house.carPing === '' && d.house.carPrice === '' && d.house.comm === null)(E.norm({})));
 ok('社區實價設定保留', E.norm({ view: { cm: { mode: 'ex', rooms: [2] } } }).view.cm.rooms[0] === 2 && E.norm({ view: { cm: { mode: 'ex' } } }).view.cm.sort === 'ym');
 ok('norm 不改到原物件', (() => { const o = { loan: { amt: 1 } }; E.norm(o); return !o.view; })());
+
+// ---------- 13b. 示範資料（虛構）：補完欄位後能正常計算，出租、出售都看得到
+const DM = E.norm(E.DEMO_DATA);
+ok('示範資料：新青安 900 萬、寬限 36 期', DM.loan.rateMode === 'qingan' && DM.loan.amt === 900 && E.loanTiming(DM.loan).graceN === 36 && DM.v === E.DATA_V);
+ok('示範資料：2027-03 起 1.9%、補貼結束回原利率', E.rateAt(E.loanLadder(DM.loan), '2027-03') === 1.9 && near(E.rateAt(E.loanLadder(DM.loan), '2030-03'), 2.275, 1e-9));
+const dmS = { ...DM, rent: { ...DM.rent, start: '2027-03' } }, dmA = E.saleCalc(dmS, '2027-01'), dmB = E.saleCalc(dmS, '2027-01', { rented: true });
+ok('示範資料：自住滿 6 年可用優惠、出租路線有現金流', dmA.selfOK && !dmB.selfOK && dmB.flow.months > 30 && Number.isFinite(dmB.total));
+ok('示範資料不含出租開始與出售日（永遠在未來）', DM.rent.start === '' && DM.sale.date === '');
 
 // ---------- 14. 版本號：index.html 裡每個 js 的 ?v= 要一致（改版用 node tools/bump.mjs）
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

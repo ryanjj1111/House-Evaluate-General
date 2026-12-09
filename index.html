@@ -93,6 +93,9 @@ input.bad,input:invalid{border-color:var(--bad);background:var(--badbg)}
 .lad{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.lad span{background:var(--soft2);border-radius:6px;padding:2px 7px;font-size:12px}.lad span.now{background:var(--pris);color:var(--prit);font-weight:600}
 .st td,.st th{font-size:12.5px}
 .fm{font-size:12.5px;line-height:1.75}.fm code{background:var(--soft2);border-radius:4px;padding:1px 5px;font-size:12px}.fm h3{font-size:13.5px;margin:12px 0 2px}.fm ul{padding-left:18px;margin:2px 0}
+.demob{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--warnbg);color:var(--warnt);border-radius:10px;padding:7px 10px;margin:6px 0 2px;font-size:12.5px;line-height:1.5}.demob button{flex-shrink:0;font-size:12px;padding:4px 8px}#demoB.on,#bakB.on{background:var(--acc);color:var(--onpri);border-color:var(--acc)}
+#demoPill{display:none;position:fixed;right:10px;bottom:14px;z-index:7;font-size:12px;padding:5px 10px;border-radius:999px;background:var(--warnbg);color:var(--warnt);border-color:var(--warnt);box-shadow:0 2px 8px var(--shd)}body.demo #demoPill{display:block}body.demo #toast{bottom:54px}@media(max-width:440px){.hdr h2 small{display:none}}
+.bk{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}.bk button{flex-shrink:0;font-size:12px;padding:3px 10px}.bk small{display:inline}
 #toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:var(--tx);color:var(--card);border-radius:8px;padding:8px 12px;font-size:13px;display:none;z-index:8}
 .pg{display:none}.pg.on{display:block}
 .md{position:fixed;inset:0;background:var(--ovl);display:none;align-items:center;justify-content:center;z-index:9;padding:12px}
@@ -142,7 +145,9 @@ details>summary{transition:color .15s}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
-<div class="hdr"><h2>🏠 房屋試算 <small>房貸・出租・出售</small></h2><div class="hbt"><button id="thB" class="icb" onclick="thTog()" title="切換亮色／暗色"></button><button onclick="showGd()" style="font-size:12px;padding:4px 8px">📖 使用說明</button></div></div>
+<div class="hdr"><h2>🏠 房屋試算 <small>房貸・出租・出售</small></h2><div class="hbt"><button id="demoB" onclick="DEMO ? demoOff() : demoOn()" style="font-size:12px;padding:4px 8px" title="用虛構的房子給別人看，不會動到你的資料">👀 示範</button><button id="thB" class="icb" onclick="thTog()" title="切換亮色／暗色"></button><button onclick="showGd()" style="font-size:12px;padding:4px 8px">📖 使用說明</button></div></div>
+<div id="demoBar" class="demob" style="display:none"><span>👀 <b>示範模式</b>：虛構的臺中南區新青安房子，修改都不會存檔；重新整理或按「離開示範」回到你的資料。</span><button onclick="demoOff()">離開示範</button></div>
+<button id="demoPill" onclick="demoOff()" title="離開示範">示範中・離開</button>
 
 <details class="p fd" id="chp" data-k="chart" open><summary class="fs"><b>📈 圖表</b></summary>
  <div class="top"><div class="seg" id="cvSeg"><button data-v="bal" onclick="setCv('bal')">餘額・利率</button><button data-v="pay" onclick="setCv('pay')">每月月付</button><button data-v="yr" onclick="setCv('yr')">每年本息</button></div>
@@ -207,8 +212,9 @@ details>summary{transition:color .15s}
 
 
 <details class="p fd" data-k="data" open><summary class="fs"><b>💾 資料</b></summary>
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="expJson()">⬇️ 匯出設定檔</button><label style="flex-direction:row;align-items:center;gap:4px;font-size:13px;border:1px solid var(--line2);border-radius:6px;padding:4px 8px;background:var(--soft2);cursor:pointer;color:var(--tx)">⬆️ 匯入 JSON<input type="file" accept=".json,application/json" onchange="impJson(this)" style="display:none"></label><button onclick="showGd()">📖 使用說明</button><button onclick="resetD()">↺ 重置</button></div>
-<div class="h" style="margin-top:6px">資料只存在這個瀏覽器 <span class="ib" role="button" tabindex="0" data-tn="資料與備份" data-tt="資料只存在這個瀏覽器，不會上傳。修改後請按「⬇️ 匯出設定檔」存到雲端硬碟或電腦；換手機、換電腦時用「⬆️ 匯入 JSON」還原。&#10;「↺ 重置」會清除目前的設定，回到預設值。">ⓘ</span><br>本工具僅供試算，非貸款、稅務或投資建議；實際以銀行與主管機關為準。</div></details>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="expJson()">⬇️ 匯出設定檔</button><label style="flex-direction:row;align-items:center;gap:4px;font-size:13px;border:1px solid var(--line2);border-radius:6px;padding:4px 8px;background:var(--soft2);cursor:pointer;color:var(--tx)">⬆️ 匯入 JSON<input type="file" accept=".json,application/json" onchange="impJson(this)" style="display:none"></label><button onclick="showGd()">📖 使用說明</button><button onclick="resetD()">↺ 重置</button><button id="bakB" onclick="tgBak()">🕘 還原點</button></div>
+  <div id="bakL" style="display:none;margin-top:6px"></div>
+<div class="h" style="margin-top:6px">資料只存在這個瀏覽器 <span class="ib" role="button" tabindex="0" data-tn="資料與備份" data-tt="資料只存在這個瀏覽器，不會上傳。修改後請按「⬇️ 匯出設定檔」存到雲端硬碟或電腦；換手機、換電腦時用「⬆️ 匯入 JSON」還原。&#10;「↺ 重置」會清除目前的設定，回到預設值。&#10;匯入、重置、還原之前會自動存一份「🕘 還原點」，最多留 3 份，按「還原」就能回去。&#10;要給別人看，按最上面的「👀 示範」：載入虛構的房子，修改都不會存檔，也不會動到你的資料。">ⓘ</span><br>本工具僅供試算，非貸款、稅務或投資建議；實際以銀行與主管機關為準。</div></details>
 
 
 <div class="md" id="gd" onclick="if(event.target===this)closeGd()"><div>
@@ -219,6 +225,7 @@ details>summary{transition:color .15s}
 <details class="gds" id="g1" open><summary>🚀 開始使用</summary>
 <ul><li>最上方是<b>圖表與重點卡</b>，每個區塊點標題都可以收合（會記住）。下面有三個頁面：<b>💰 房貸</b>（貸款條件、利率、提前還款、升息壓力、最下面是逐年逐月的還款明細）、<b>🔑 出租</b>（出租 vs 自住、轉貸、租金行情）、<b>💸 出售</b>（房地合一稅、出售時點）。</li>
 <li><b>已經有設定檔</b>：到頁面最下方按「⬆️ 匯入 JSON」。</li>
+<li><b>先看看能做什麼</b>：按最上面的「👀 示範」，用一間虛構的房子試玩，不會存檔。</li>
 <li><b>第一次使用</b>：到 💰 房貸填貸款金額、撥款日、年限、寬限期和利率；有新青安就選「新青安」。想試算出租，再到 🔑 出租填管理費、房屋稅、地價稅和出租條件。</li>
 <li><b>加入主畫面</b>：Android（Chrome）右上「⋮」→「安裝」或「加入主畫面」。iPhone（Safari）下方「分享」→「加入主畫面」；主畫面 App 和 Safari 是分開的儲存空間，要先在 Safari 匯出、再到主畫面 App 匯入。</li></ul></details>
 
@@ -288,7 +295,9 @@ details>summary{transition:color .15s}
 <details class="gds" id="g6"><summary>💾 資料與備份</summary>
 <ul><li>資料只存在這個瀏覽器，不會上傳。修改後請按「⬇️ 匯出設定檔」存到雲端硬碟或電腦。</li>
 <li>換手機、換電腦時，用「⬆️ 匯入 JSON」還原；舊版的設定檔也可以匯入。</li>
-<li>「↺ 重置」會清除目前的設定、回到預設值，建議先匯出備份。</li></ul></details>
+<li>「↺ 重置」會清除目前的設定、回到預設值。</li>
+<li><b>🕘 還原點</b>：匯入、重置、還原之前會自動存一份，最多留 3 份，在「💾 資料」按「🕘 還原點」選一份還原。只存在這個瀏覽器，換手機還是要用匯出的設定檔。</li>
+<li><b>👀 示範</b>：要給房仲、朋友看時，按最上面的「👀 示範」，會載入一間虛構的臺中南區新青安房子，怎麼改都不會存檔；按「離開示範」或重新整理就回到你的資料。</li></ul></details>
 
 <details class="gds" id="g7"><summary>📚 名詞</summary>
 <ul><li><b>寬限期</b>：只繳利息、不還本金的期間；結束後月付會跳升。</li>
@@ -307,20 +316,20 @@ details>summary{transition:color .15s}
 <button class="pri" style="margin-top:8px" onclick="closeGd()">我知道了</button></div></div>
 <div id="toast"></div>
 
-<script src="js/theme.js?v=202612092029"></script>
-<script src="js/icons.js?v=202612092029"></script>
-<script src="js/tip.js?v=202612092029"></script>
-<script src="js/policy.js?v=202612092029"></script>
-<script src="js/state.js?v=202612092029"></script>
-<script src="js/fields.js?v=202612092029"></script>
-<script src="js/engine.js?v=202612092029"></script>
-<script src="js/charts.js?v=202612092029"></script>
-<script src="js/ui-core.js?v=202612092029"></script>
-<script src="js/ui-loan.js?v=202612092029"></script>
-<script src="js/ui-rent.js?v=202612092029"></script>
-<script src="js/ui-comm.js?v=202612092029"></script>
-<script src="js/ui-market.js?v=202612092029"></script>
-<script src="js/ui-sale.js?v=202612092029"></script>
-<script src="js/ui-chart.js?v=202612092029"></script>
-<script src="js/main.js?v=202612092029"></script>
+<script src="js/theme.js?v=202612092033"></script>
+<script src="js/icons.js?v=202612092033"></script>
+<script src="js/tip.js?v=202612092033"></script>
+<script src="js/policy.js?v=202612092033"></script>
+<script src="js/state.js?v=202612092033"></script>
+<script src="js/fields.js?v=202612092033"></script>
+<script src="js/engine.js?v=202612092033"></script>
+<script src="js/charts.js?v=202612092033"></script>
+<script src="js/ui-core.js?v=202612092033"></script>
+<script src="js/ui-loan.js?v=202612092033"></script>
+<script src="js/ui-rent.js?v=202612092033"></script>
+<script src="js/ui-comm.js?v=202612092033"></script>
+<script src="js/ui-market.js?v=202612092033"></script>
+<script src="js/ui-sale.js?v=202612092033"></script>
+<script src="js/ui-chart.js?v=202612092033"></script>
+<script src="js/main.js?v=202612092033"></script>
 </body></html>

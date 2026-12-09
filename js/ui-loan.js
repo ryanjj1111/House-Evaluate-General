@@ -2,7 +2,7 @@
 let R = null;   // 最近一次的計算結果（圖表、明細共用）
 
 // 重點卡（可在圖表的 ⚙️ 關掉）
-const CARDS = [['c_pay', '本月月付'], ['c_bal', '剩餘本金'], ['c_next', '下次利率調整'], ['c_off', '預計還清'], ['c_int', '未來利息'], ['c_grace', '寬限期']];
+const CARDS = [['c_val', '目前估值'], ['c_eq', '帳面權益'], ['c_sell', '今天賣掉實拿'], ['c_roe', '自備款報酬率'], ['c_pay', '本月月付'], ['c_bal', '剩餘本金'], ['c_next', '下次利率調整'], ['c_off', '預計還清'], ['c_int', '未來利息'], ['c_grace', '寬限期']];
 
 function buildLoanInputs() {
  const L = S.loan;
@@ -60,7 +60,7 @@ function calcLoan() {
  // 重點卡
  const card = (k, t, b, s, tip) => V().hide[k] ? '' : `<div class="c"><small>${t}${tip ? tipI(tip, t) : ''}</small><b>${b}</b>${s ? `<span class="sub2">${s}</span>` : ''}</div>`;
  const left = cur ? YM.diff(NOW, sm.payoff) + 1 : 0;
- $('cards').innerHTML =
+ $('cards').innerHTML = assetCards(sm, card) +
   card('c_pay', '本月月付', cur ? f0(cur.base) + ' 元' : '—', cur ? `利率 ${pc(cur.r)}${cur.grace ? '・寬限期' : ''}` : '', '本月應繳的本金＋利息，不含提前還款。') +
   card('c_bal', '剩餘本金', w1(sm.balNow) + ' 萬', `已還 ${((1 - sm.balNow / (L.amt * 1e4)) * 100).toFixed(1)}%`, '到上個月為止的剩餘本金（推算值），可以和銀行對帳單比對。') +
   card('c_next', '下次利率調整', nx ? ymTxt(nx.ym) : '—', nx ? `${pc(nx.r)}・月付約 ${f0(nx.base)} 元` : '目前沒有排定', '依「利率」設定的階梯推算；機動利率還會隨央行升降息變動。') +
@@ -86,6 +86,37 @@ function calcLoan() {
  $('stT').innerHTML = cur ? `<tr><th>情境</th><th>本月起月付</th><th>每月增加</th><th>未來利息增加</th></tr><tr><td>目前利率</td><td>${f0(cur.base)}</td><td>—</td><td>—</td></tr>` +
   ss.map(x => `<tr><td>升息 ${+(x.bp / 100).toFixed(3)}%${x.bp % 25 === 0 ? `（${x.bp / 25} 碼）` : ''}</td><td>${f0(x.pay)}</td><td class="bad">+${f0(x.dPay)}</td><td class="bad">+${w1(x.dInt)} 萬</td></tr>`).join('') : '';
  return true;
+}
+
+// ---------- 資產總覽卡：目前估值、帳面權益、今天賣掉實拿、自備款報酬率
+// 估值用 💸 出售頁的「目前估價」（可以從 🏘️ 社區實價帶入），沒填用取得價。
+function assetStats(sm) {
+ const L = S.loan, H = S.house || {}, X = S.sale || {};
+ const hasEst = +X.est > 0, est = (hasEst ? +X.est : +H.price || 0) * 1e4;
+ if (!(est > 0)) return null;
+ const price = (+H.price || 0) * 1e4, buyCost = +H.buyCost || 0, improve = (+H.improve || 0) * 1e4, bal = sm.balNow;
+ const eq = est - bal;
+ // 投入＝自備款（取得價 − 貸款金額 ＋ 取得費用 ＋ 改良裝修）＋ 已還的本金；賺的＝估值 − 取得價 − 取得費用 − 改良裝修
+ const own = price - (+L.amt || 0) * 1e4 + buyCost + improve, paid = Math.max(0, (+L.amt || 0) * 1e4 - bal), inv = own + paid;
+ const gain = est - price - buyCost - improve, roe = inv > 0 ? gain / inv : null;
+ const D = saleDates(S), yrs = Math.max(0, holdYears(D.buy, TODAY));
+ const ann = roe != null && yrs >= 1 && 1 + roe > 0 ? Math.pow(1 + roe, 1 / yrs) - 1 : null;
+ let sell = null;
+ if (TODAY > D.buy) try { sell = saleCalc({ ...S, sale: { ...X, priceMode: 'growth', est: est / 1e4 } }, NOW, { date: TODAY }); } catch (e) { }
+ return { hasEst, est, price, bal, eq, own, paid, inv, gain, roe, ann, yrs, sell };
+}
+function assetCards(sm, card) {
+ const a = assetStats(sm); if (!a) return '';
+ const pct = v => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(1) + '%', cls = v => v >= 0 ? 'pos' : 'neg';
+ const up = a.price > 0 ? a.est / a.price - 1 : null, sl = a.sell;
+ return card('c_val', '目前估值', w1(a.est) + ' 萬', a.hasEst ? (up != null ? `比買進 <span class="${cls(up)}">${pct(up)}</span>` : '') : '用取得價（沒填估價）',
+   '💸 出售頁的「目前估價」，可以用 🏘️ 社區實價帶入，或問房仲。\n沒填時先用取得價。') +
+  card('c_eq', '帳面權益', w1(a.eq) + ' 萬', `貸款成數 ${(a.bal / a.est * 100).toFixed(0)}%`,
+   '目前估值 − 剩餘本金：帳面上屬於你的部分。\n還沒扣賣房的仲介費和稅，真的賣掉拿回多少看「今天賣掉實拿」。') +
+  card('c_sell', '今天賣掉實拿', sl ? w1(sl.net) + ' 萬' : '—', sl ? (sl.selfOK ? '可用自住優惠' : `房地合一稅 ${w1(sl.tax)} 萬（${sl.rate}%）`) : '',
+   '假設今天用目前估值賣掉：扣仲介與出售費用、土地增值稅、房地合一稅，再還清房貸，拿回的現金。\n持有 2 年內稅率 45%、5 年內 35%、10 年內 20%；設籍自住滿 6 年而且沒出租過，可以用自住優惠（400 萬內免稅）。💸 出售頁可以看哪一天賣比較划算。') +
+  card('c_roe', '自備款報酬率', a.roe == null ? '—' : `<span class="${cls(a.roe)}">${pct(a.roe)}</span>`, a.roe == null ? '' : `投入 ${w1(a.inv)} 萬${a.ann != null ? `・年化 ${pct(a.ann)}` : ''}`,
+   '房子漲的錢 ÷ 你投入的錢。\n房子漲的錢＝目前估值 − 取得價 − 取得費用 − 改良裝修。\n投入＝自備款（取得價 − 貸款金額 ＋ 取得費用 ＋ 改良裝修）＋ 到目前已還的本金。已付的利息、管理費、稅像房租一樣是住的成本，不算進去；也還沒扣賣房的費用和稅。');
 }
 
 // ---------- 📅 年度明細
