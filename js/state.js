@@ -26,7 +26,8 @@ const DEF = {
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 // 示範模式用的虛構房子（給別人看時用，不會存檔）：臺中南區 3 房、1,180 萬、新青安 900 萬、2024-03 撥款、寬限 3 年
-// 出租開始年月留空＝今天起 2 個月後；出售日留空＝自住滿 6 年隔天，所以不管哪天打開都看得到「出租」「出售」的比較
+// 出租開始年月：進入示範時套用當月（ui-core.js demoOn）；出售日留空＝自住滿 6 年隔天，所以不管哪天打開都看得到「出租」「出售」的比較
+// 新青安違規預設否、搬出後的房租預設 0，要展示時再自己打開或填
 const DEMO_DATA = {
  loan: { amt: 900, disb: '2024-03-15', yrs: 30, grace: 36, method: 'pi', rateMode: 'qingan', qa: { sub: 1.775, base: '' }, pre: [], extra: { amt: 0, from: '' } },
  stressPct: 0.5,
@@ -34,7 +35,7 @@ const DEMO_DATA = {
   buyDate: '2024-03-12', price: 1180, buyCost: 150000, improve: 0, selfSince: '' },
  sale: { date: '', priceMode: 'growth', est: 1250, growth: 1.5, price: '', brokerPct: 2, other: 10000, feeMode: 'actual', landGain: 0, usedSelf: false, landUsed: false, path: 'self' },
  hold: { mgmt: 2800, mgmtPer: 'm', houseTax: 6500, landTax: 900, selfRate: 1, incomeRate: 12 },
- rent: { start: '', rent: 28000, growth: 1, vac: 1, mgmtBy: 'owner', repair: 1000, myRent: 22000, breach: true, newRate: '', breachRate: '', mode: 'normal',
+ rent: { start: '', rent: 28000, growth: 1, vac: 1, mgmtBy: 'owner', repair: 1000, myRent: 0, breach: false, newRate: '', breachRate: '', mode: 'normal',
   refi: { yrs: '', grace: 0, fee: 5000, scriv: 8000, setFee: '', other: 3000, penalty: 0 } }
 };
 
