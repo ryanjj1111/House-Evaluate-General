@@ -214,7 +214,7 @@ details>summary{transition:color .15s}
 <details class="p fd" data-k="data" open><summary class="fs"><b>💾 資料</b></summary>
   <div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="expJson()">⬇️ 匯出設定檔</button><label style="flex-direction:row;align-items:center;gap:4px;font-size:13px;border:1px solid var(--line2);border-radius:6px;padding:4px 8px;background:var(--soft2);cursor:pointer;color:var(--tx)">⬆️ 匯入 JSON<input type="file" accept=".json,application/json" onchange="impJson(this)" style="display:none"></label><button onclick="showGd()">📖 使用說明</button><button onclick="resetD()">↺ 重置</button><button id="bakB" onclick="tgBak()">🕘 還原點</button></div>
   <div id="bakL" style="display:none;margin-top:6px"></div>
-<div class="h" style="margin-top:6px">資料只存在這個瀏覽器 <span class="ib" role="button" tabindex="0" data-tn="資料與備份" data-tt="資料只存在這個瀏覽器，不會上傳。修改後請按「⬇️ 匯出設定檔」存到雲端硬碟或電腦；換手機、換電腦時用「⬆️ 匯入 JSON」還原。&#10;「↺ 重置」會清除目前的設定，回到預設值。&#10;匯入、重置、還原之前會自動存一份「🕘 還原點」，最多留 3 份，按「還原」就能回去。&#10;要給別人看，按最上面的「👀 示範」：載入虛構的房子，修改都不會存檔，也不會動到你的資料。">ⓘ</span><br>本工具僅供試算，非貸款、稅務或投資建議；實際以銀行與主管機關為準。</div></details>
+<div class="h" style="margin-top:6px">資料只存在這個瀏覽器，不會上傳，也沒有 Cookie 或追蹤（看 📖 使用說明的「🔒 隱私與資料來源」） <span class="ib" role="button" tabindex="0" data-tn="資料與備份" data-tt="資料只存在這個瀏覽器，不會上傳。修改後請按「⬇️ 匯出設定檔」存到雲端硬碟或電腦；換手機、換電腦時用「⬆️ 匯入 JSON」還原。&#10;「↺ 重置」會清除目前的設定，回到預設值。&#10;匯入、重置、還原之前會自動存一份「🕘 還原點」，最多留 3 份，按「還原」就能回去。&#10;要給別人看，按最上面的「👀 示範」：載入虛構的房子，修改都不會存檔，也不會動到你的資料。">ⓘ</span><br>本工具僅供試算，非貸款、稅務或投資建議；實際以銀行與主管機關為準。</div></details>
 
 
 <div class="md" id="gd" onclick="if(event.target===this)closeGd()"><div>
@@ -226,6 +226,7 @@ details>summary{transition:color .15s}
 <ul><li>最上方是<b>圖表與重點卡</b>，每個區塊點標題都可以收合（會記住）。下面有三個頁面：<b>💰 房貸</b>（貸款條件、利率、提前還款、升息壓力、最下面是逐年逐月的還款明細）、<b>🔑 出租</b>（出租 vs 自住、轉貸、租金行情）、<b>💸 出售</b>（房地合一稅、出售時點）。</li>
 <li><b>已經有設定檔</b>：到頁面最下方按「⬆️ 匯入 JSON」。</li>
 <li><b>先看看能做什麼</b>：按最上面的「👀 示範」，用一間虛構的房子試玩，不會存檔。</li>
+<li><b>隱私</b>：資料只存在你的瀏覽器，不會上傳，沒有 Cookie 或追蹤（詳見「🔒 隱私與資料來源」）。</li>
 <li><b>第一次使用</b>：到 💰 房貸填貸款金額、撥款日、年限、寬限期和利率；有新青安就選「新青安」。想試算出租，再到 🔑 出租填管理費、房屋稅、地價稅和出租條件。</li>
 <li><b>加入主畫面</b>：Android（Chrome）右上「⋮」→「安裝」或「加入主畫面」。iPhone（Safari）下方「分享」→「加入主畫面」；主畫面 App 和 Safari 是分開的儲存空間，要先在 Safari 匯出、再到主畫面 App 匯入。</li></ul></details>
 
@@ -297,7 +298,14 @@ details>summary{transition:color .15s}
 <li>換手機、換電腦時，用「⬆️ 匯入 JSON」還原；舊版的設定檔也可以匯入。</li>
 <li>「↺ 重置」會清除目前的設定、回到預設值。</li>
 <li><b>🕘 還原點</b>：匯入、重置、還原之前會自動存一份，最多留 3 份，在「💾 資料」按「🕘 還原點」選一份還原。只存在這個瀏覽器，換手機還是要用匯出的設定檔。</li>
-<li><b>👀 示範</b>：要給房仲、朋友看時，按最上面的「👀 示範」，會載入一間虛構的臺中南區新青安房子，怎麼改都不會存檔；按「離開示範」或重新整理就回到你的資料。</li></ul></details>
+<li><b>👀 示範</b>：要給房仲、朋友看時，按最上面的「👀 示範」，會載入一間虛構的臺中南區新青安房子，怎麼改都不會存檔；按「離開示範」或重新整理就回到你的資料。示範的出租從當月開始、預設沒有新青安違規、搬出後房租 0，要展示這些情況時再自己打開或填。</li></ul></details>
+<details class="gds" id="gpv"><summary>🔒 隱私與資料來源</summary>
+<ul><li><b>你的資料只存在這台裝置</b>：輸入的數字、選的社區、還原點都存在這個瀏覽器（localStorage），不會上傳到任何伺服器；匯出的設定檔放在哪裡由你決定。</li>
+<li><b>沒有 Cookie、帳號、追蹤或廣告</b>：這個網頁沒有放任何分析或廣告程式，也不需要登入。</li>
+<li><b>會連線的地方</b>：網頁本身放在 GitHub Pages；「🏘️ 社區實價」「🏘️ 租金行情」會從 GitHub 下載整理好的資料。GitHub 跟一般網站一樣會看到連線的 IP 位址，以及下載了哪個縣市、行政區的資料；不會收到你輸入的數字或你選的社區。</li>
+<li><b>👀 示範模式</b>：用虛構的房子，修改都不會存檔，也不會動到你的資料。</li>
+<li><b>不想留下資料</b>：按「↺ 重置」，或清除這個網站的瀏覽器資料。</li>
+<li><b>資料來源</b>：社區實價與租金行情來自<a href="https://plvr.land.moi.gov.tw/DownloadOpenData" target="_blank" rel="noopener">內政部不動產成交案件實際資訊（實價登錄）開放資料</a>，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款第 1 版</a>利用，由本工具每月自動整理（篩選、分組、取中位數），不代表內政部立場。稅率與政策的出處寫在各項目的 ⓘ 說明裡。</li></ul></details>
 
 <details class="gds" id="g7"><summary>📚 名詞</summary>
 <ul><li><b>寬限期</b>：只繳利息、不還本金的期間；結束後月付會跳升。</li>
@@ -310,26 +318,26 @@ details>summary{transition:color .15s}
 <li><b>租金標準</b>：財政部公告的當地一般租金標準；一般出租申報租金達標才能用較低的房屋稅率。</li>
 <li><b>邊際稅率</b>：綜合所得稅你所在的最高一級稅率，租賃所得會用這個稅率多繳稅。</li></ul>
 <div class="h" style="margin-top:6px">限制：利率、稅率依目前規定與你輸入的數字推算，不代表未來；稅務以國稅局、地方稅務局核定為準；新青安條件以承貸銀行與切結書為準。</div></details>
-<div class="h" style="margin-top:8px">介面設計參考 <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a>（Damir Sokolovsky，CC BY 4.0）；圖示來自 <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a>（ISC 授權）。右上角的月亮／太陽按鈕可以切換亮色、暗色，只記在這台裝置。</div>
+<div class="h" style="margin-top:8px">實價登錄資料：<a href="https://plvr.land.moi.gov.tw/DownloadOpenData" target="_blank" rel="noopener">內政部開放資料</a>，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款第 1 版</a>利用。介面設計參考 <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a>（Damir Sokolovsky，CC BY 4.0）；圖示來自 <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a>（ISC 授權）。右上角的月亮／太陽按鈕可以切換亮色、暗色，只記在這台裝置。</div>
 
 <label style="margin-top:8px;flex-direction:row;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="gdn" style="width:auto">下次開啟不再自動顯示</label>
 <button class="pri" style="margin-top:8px" onclick="closeGd()">我知道了</button></div></div>
 <div id="toast"></div>
 
-<script src="js/theme.js?v=202612092033"></script>
-<script src="js/icons.js?v=202612092033"></script>
-<script src="js/tip.js?v=202612092033"></script>
-<script src="js/policy.js?v=202612092033"></script>
-<script src="js/state.js?v=202612092033"></script>
-<script src="js/fields.js?v=202612092033"></script>
-<script src="js/engine.js?v=202612092033"></script>
-<script src="js/charts.js?v=202612092033"></script>
-<script src="js/ui-core.js?v=202612092033"></script>
-<script src="js/ui-loan.js?v=202612092033"></script>
-<script src="js/ui-rent.js?v=202612092033"></script>
-<script src="js/ui-comm.js?v=202612092033"></script>
-<script src="js/ui-market.js?v=202612092033"></script>
-<script src="js/ui-sale.js?v=202612092033"></script>
-<script src="js/ui-chart.js?v=202612092033"></script>
-<script src="js/main.js?v=202612092033"></script>
+<script src="js/theme.js?v=202612101113"></script>
+<script src="js/icons.js?v=202612101113"></script>
+<script src="js/tip.js?v=202612101113"></script>
+<script src="js/policy.js?v=202612101113"></script>
+<script src="js/state.js?v=202612101113"></script>
+<script src="js/fields.js?v=202612101113"></script>
+<script src="js/engine.js?v=202612101113"></script>
+<script src="js/charts.js?v=202612101113"></script>
+<script src="js/ui-core.js?v=202612101113"></script>
+<script src="js/ui-loan.js?v=202612101113"></script>
+<script src="js/ui-rent.js?v=202612101113"></script>
+<script src="js/ui-comm.js?v=202612101113"></script>
+<script src="js/ui-market.js?v=202612101113"></script>
+<script src="js/ui-sale.js?v=202612101113"></script>
+<script src="js/ui-chart.js?v=202612101113"></script>
+<script src="js/main.js?v=202612101113"></script>
 </body></html>

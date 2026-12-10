@@ -152,7 +152,7 @@ async function mkOut() {
    <button onclick="mkUse('myRent',${med100})">帶入我搬出後的房租（${f0(med100)}）</button></div>`;
  }
  const w = MK.idx.rows;
- o.innerHTML = html + `<div class="h" style="margin-top:4px">資料：${esc(MK.idx.source)}，${ymTxt(w.from)}～${ymTxt(w.to)}。只有透過包租代管業者或仲介的租約一定要登錄，屋主自己出租的常常沒有登錄，所以行情通常偏低。更新：${esc(MK.idx.updated)}。</div>`;
+ o.innerHTML = html + `<div class="h" style="margin-top:4px">資料：${esc(MK.idx.source)}，${ymTxt(w.from)}～${ymTxt(w.to)}。只有透過包租代管業者或仲介的租約一定要登錄，屋主自己出租的常常沒有登錄，所以行情通常偏低。更新：${esc(MK.idx.updated)}。來源：${LVR_SRC}。</div>`;
 }
 
 // 舊版資料（只有整區統計）：行政區 × 房數；樣本太少時改看整區
@@ -175,7 +175,7 @@ function mkOutAgg(o) {
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
    <button onclick="mkUse('rent',${ping || s.med})">帶入市場月租（${f0(ping || s.med)}）</button>
    <button onclick="mkUse('myRent',${s.med})">帶入我搬出後的房租（${f0(s.med)}）</button></div>
-  <div class="h" style="margin-top:4px">資料：${esc(MK.idx.source)}，${ymTxt(w.from)}～${ymTxt(w.to)}，${esc(MK.idx.filter)}。更新：${esc(MK.idx.updated)}。</div>`;
+  <div class="h" style="margin-top:4px">資料：${esc(MK.idx.source)}，${ymTxt(w.from)}～${ymTxt(w.to)}，${esc(MK.idx.filter)}。更新：${esc(MK.idx.updated)}。來源：${LVR_SRC}。</div>`;
 }
 
 function mkUse(k, v) { S.rent[k] = Math.round(+v / 100) * 100; save(); buildRentInputs(); calc(); toast(k === 'rent' ? '已帶入市場月租' : '已帶入搬出後的房租'); }

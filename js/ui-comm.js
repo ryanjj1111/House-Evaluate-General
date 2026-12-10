@@ -212,7 +212,7 @@ async function cmShow(box, code, C) {
    return `<tr><td>${ym.slice(0, 4)}/${ym.slice(4)}</td><td>${r[R.floor] || '—'}</td><td>${r[R.rooms] || '—'}</td><td>${(+pg).toFixed(1)}</td><td>${f0(r[R.price] / 10)} 萬</td><td>${u ? u.toFixed(1) : '—'}</td></tr><tr class="cmtag"><td colspan="6">${esc(tags)}</td></tr>`;
   }).join('') || '<tr><td colspan="6" class="h">沒有符合篩選的成交。</td></tr>'}</table></div>
   ${rows.length > 10 ? `<button style="margin-top:6px" onclick="CM.all=!CM.all;renderComm()">${CM.all ? '只看 10 筆' : `顯示全部 ${rows.length} 筆`}</button>` : ''}
-  <div class="h" style="margin-top:6px">${ex ? `單價＝（總價 − 車位數 × ${carP || '?'} 萬）÷（總坪數 − 車位坪數）；坪*＝扣掉車位的坪數。` : '單價＝總價 ÷ 總坪數（含車位、公設）。'}中位數不算有增建的${F.no1 ? '和 1 樓' : ''}。資料：${esc(CM.idx.source)}，${ymTxt(CM.idx.window.from)}～${ymTxt(CM.idx.window.to)}，更新 ${esc(CM.idx.updated)}。</div>`;
+  <div class="h" style="margin-top:6px">${ex ? `單價＝（總價 − 車位數 × ${carP || '?'} 萬）÷（總坪數 − 車位坪數）；坪*＝扣掉車位的坪數。` : '單價＝總價 ÷ 總坪數（含車位、公設）。'}中位數不算有增建的${F.no1 ? '和 1 樓' : ''}。資料：${esc(CM.idx.source)}，${ymTxt(CM.idx.window.from)}～${ymTxt(CM.idx.window.to)}，更新 ${esc(CM.idx.updated)}。來源：${LVR_SRC}。</div>`;
 }
 function cmSet(k, v) { V().cm[k] = v; if (k !== 'sort') CM.all = CM.all; save(); renderComm(); }
 function cmTog(k, v) { const a = V().cm[k], i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); save(); renderComm(); }

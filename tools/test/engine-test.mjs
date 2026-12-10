@@ -229,7 +229,8 @@ ok('示範資料：新青安 900 萬、寬限 36 期', DM.loan.rateMode === 'qin
 ok('示範資料：2027-03 起 1.9%、補貼結束回原利率', E.rateAt(E.loanLadder(DM.loan), '2027-03') === 1.9 && near(E.rateAt(E.loanLadder(DM.loan), '2030-03'), 2.275, 1e-9));
 const dmS = { ...DM, rent: { ...DM.rent, start: '2027-03' } }, dmA = E.saleCalc(dmS, '2027-01'), dmB = E.saleCalc(dmS, '2027-01', { rented: true });
 ok('示範資料：自住滿 6 年可用優惠、出租路線有現金流', dmA.selfOK && !dmB.selfOK && dmB.flow.months > 30 && Number.isFinite(dmB.total));
-ok('示範資料不含出租開始與出售日（永遠在未來）', DM.rent.start === '' && DM.sale.date === '');
+ok('示範資料不含出租開始與出售日（出租在進入示範時套用當月）', DM.rent.start === '' && DM.sale.date === '');
+ok('示範資料：新青安違規預設否、搬出後房租 0', DM.rent.breach === false && DM.rent.myRent === 0);
 
 // ---------- 14. 版本號：index.html 裡每個 js 的 ?v= 要一致（改版用 node tools/bump.mjs）
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

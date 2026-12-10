@@ -4,7 +4,9 @@ const KEY = 'hc-v2', OLD = 'hc-v1', GKEY = 'hc-gd', BKEY = 'hc-bak', BMAX = 3;
 const NOW = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })();
 const TODAY = (() => { const d = new Date(); return NOW + '-' + String(d.getDate()).padStart(2, '0'); })();
 let S = norm(DEF);
-let DEMO = false;   // 示範模式：載入虛構資料，所有修改都不存檔
+let DEMO = false;
+// 實價登錄開放資料的出處與授權（政府資料開放授權條款第 1 版要求註明出處）
+const LVR_SRC = '<a href="https://plvr.land.moi.gov.tw/DownloadOpenData" target="_blank" rel="noopener">內政部實價登錄開放資料</a>，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款第 1 版</a>利用';   // 示範模式：載入虛構資料，所有修改都不存檔
 const V = () => S.view;
 const $ = id => document.getElementById(id);
 
@@ -67,6 +69,7 @@ function demoOn() {
  const v = clone(S.view);
  DEMO = true;
  S = norm({ ...clone(DEMO_DATA), view: { ...v, open: {} } });
+ S.rent.start = NOW;   // 出租從進入示範的當月開始
  build(); demoUI(); window.scrollTo(0, 0);
  toast('示範模式：虛構的房子，修改不會存檔');
 }
