@@ -212,15 +212,15 @@ details>summary{transition:color .15s}
 
 
 <details class="p fd" data-k="data" open><summary class="fs"><b>💾 資料</b></summary>
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="expJson()">⬇️ 匯出設定檔</button><label style="flex-direction:row;align-items:center;gap:4px;font-size:13px;border:1px solid var(--line2);border-radius:6px;padding:4px 8px;background:var(--soft2);cursor:pointer;color:var(--tx)">⬆️ 匯入 JSON<input type="file" accept=".json,application/json" onchange="impJson(this)" style="display:none"></label><button onclick="showGd()">📖 使用說明</button><button onclick="resetD()">↺ 重置</button><button id="bakB" onclick="tgBak()">🕘 還原點</button></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="expJson()">⬇️ 匯出設定檔</button><label style="flex-direction:row;align-items:center;gap:4px;font-size:13px;border:1px solid var(--line2);border-radius:6px;padding:4px 8px;background:var(--soft2);cursor:pointer;color:var(--tx)">⬆️ 匯入 JSON<input type="file" accept=".json,application/json" onchange="impJson(this)" style="display:none"></label><button onclick="showGd()">📖 使用說明</button><button onclick="resetD()">↺ 重置</button><button id="bakB" onclick="tgBak()">🕘 還原點</button><button onclick="showRp()">💬 回報問題</button></div>
   <div id="bakL" style="display:none;margin-top:6px"></div>
-<div class="h" style="margin-top:6px">資料只存在這個瀏覽器，不會上傳，也沒有 Cookie 或追蹤（看 📖 使用說明的「🔒 隱私與資料來源」） <span class="ib" role="button" tabindex="0" data-tn="資料與備份" data-tt="資料只存在這個瀏覽器，不會上傳。修改後請按「⬇️ 匯出設定檔」存到雲端硬碟或電腦；換手機、換電腦時用「⬆️ 匯入 JSON」還原。&#10;「↺ 重置」會清除目前的設定，回到預設值。&#10;匯入、重置、還原之前會自動存一份「🕘 還原點」，最多留 3 份，按「還原」就能回去。&#10;要給別人看，按最上面的「👀 示範」：載入虛構的房子，修改都不會存檔，也不會動到你的資料。">ⓘ</span><br>本工具僅供試算，非貸款、稅務或投資建議；實際以銀行與主管機關為準。</div></details>
+<div class="h" style="margin-top:6px">資料只存在這個瀏覽器，不會上傳，也沒有 Cookie 或追蹤（看 📖 使用說明的「🔒 隱私與資料來源」） <span class="ib" role="button" tabindex="0" data-tn="資料與備份" data-tt="資料只存在這個瀏覽器，不會上傳。修改後請按「⬇️ 匯出設定檔」存到雲端硬碟或電腦；換手機、換電腦時用「⬆️ 匯入 JSON」還原。&#10;「↺ 重置」會清除目前的設定，回到預設值。&#10;匯入、重置、還原之前會自動存一份「🕘 還原點」，最多留 3 份，按「還原」就能回去。&#10;要給別人看，按最上面的「👀 示範」：載入虛構的房子，修改都不會存檔，也不會動到你的資料。">ⓘ</span><br>本工具僅供試算，非貸款、稅務或投資建議；實際以銀行與主管機關為準。<br>© 2026 ryanjj1111 版權所有。未經同意，不得複製、轉載本網站的程式、內容或整理後的資料，或用於商業用途。</div></details>
 
 
 <div class="md" id="gd" onclick="if(event.target===this)closeGd()"><div>
 <h2 style="text-align:left;margin:0">📖 使用說明</h2>
 <div class="h" style="margin:4px 0 6px">點目錄跳到想看的段落；每一段都可以收合。</div>
-<div class="chips"><button onclick="gdGo('g1')">🚀 開始使用</button><button onclick="gdGo('g2')">💰 房貸</button><button onclick="gdGo('g3')">🔑 出租</button><button onclick="gdGo('g8')">💸 出售</button><button onclick="gdGo('g4')">📅 還款明細</button><button onclick="gdGo('g5')">📐 公式與規則</button><button onclick="gdGo('g6')">💾 資料與備份</button><button onclick="gdGo('g7')">📚 名詞</button></div>
+<div class="chips"><button onclick="gdGo('g1')">🚀 開始使用</button><button onclick="gdGo('g2')">💰 房貸</button><button onclick="gdGo('g3')">🔑 出租</button><button onclick="gdGo('g8')">💸 出售</button><button onclick="gdGo('g4')">📅 還款明細</button><button onclick="gdGo('g5')">📐 公式與規則</button><button onclick="gdGo('g6')">💾 資料與備份</button><button onclick="gdGo('g7')">📚 名詞</button><button onclick="gdGo('gpv')">🔒 隱私與資料來源</button></div>
 
 <details class="gds" id="g1" open><summary>🚀 開始使用</summary>
 <ul><li>最上方是<b>圖表與重點卡</b>，每個區塊點標題都可以收合（會記住）。下面有三個頁面：<b>💰 房貸</b>（貸款條件、利率、提前還款、升息壓力、最下面是逐年逐月的還款明細）、<b>🔑 出租</b>（出租 vs 自住、轉貸、租金行情）、<b>💸 出售</b>（房地合一稅、出售時點）。</li>
@@ -320,24 +320,40 @@ details>summary{transition:color .15s}
 <div class="h" style="margin-top:6px">限制：利率、稅率依目前規定與你輸入的數字推算，不代表未來；稅務以國稅局、地方稅務局核定為準；新青安條件以承貸銀行與切結書為準。</div></details>
 <div class="h" style="margin-top:8px">實價登錄資料：<a href="https://plvr.land.moi.gov.tw/DownloadOpenData" target="_blank" rel="noopener">內政部開放資料</a>，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款第 1 版</a>利用。介面設計參考 <a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a>（Damir Sokolovsky，CC BY 4.0）；圖示來自 <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a>（ISC 授權）。右上角的月亮／太陽按鈕可以切換亮色、暗色，只記在這台裝置。</div>
 
+<div class="h" style="margin-top:6px">© 2026 ryanjj1111 版權所有。有問題或建議：<a href="javascript:void 0" onclick="closeGd();showRp()">💬 回報問題</a>（也在最下面「💾 資料」）。</div>
+
 <label style="margin-top:8px;flex-direction:row;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="gdn" style="width:auto">下次開啟不再自動顯示</label>
 <button class="pri" style="margin-top:8px" onclick="closeGd()">我知道了</button></div></div>
+<div class="md" id="rp" onclick="if(event.target===this)closeRp()"><div style="max-width:440px">
+<div style="display:flex;align-items:center;justify-content:space-between"><h2 style="text-align:left;margin:0">💬 回報問題</h2><button class="icb" onclick="closeRp()" title="關閉">✕</button></div>
+<div class="h" style="margin:8px 0 4px">類型</div>
+<div class="seg" id="rpTypes"></div>
+<label style="margin-top:10px">發生什麼事？你原本以為會怎樣？<textarea id="rpMsg" rows="4" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line2);border-radius:6px;background:var(--card);color:var(--tx);resize:vertical" placeholder="例如：出售頁選「沒有單據」，稅比有單據還高，想確認對不對" oninput="if(this.value.trim())$('rpErr').textContent=''"></textarea></label>
+<div id="rpErr" style="color:var(--neg);font-size:13px;min-height:1em"></div>
+<div class="h" style="margin:4px 0">自動附上</div>
+<div id="rpMeta" style="background:var(--soft2);border-radius:8px;padding:6px 10px;font-size:12.5px;color:var(--mut);line-height:1.7"></div>
+<label style="flex-direction:row;align-items:flex-start;justify-content:flex-start;text-align:left;width:100%;gap:6px;margin-top:10px;font-size:13px"><input type="checkbox" id="rpCfg" style="width:auto;margin-top:3px"><span>附上目前設定檔<br><span class="h">含你輸入的數字；有客戶資料時不要勾</span></span></label>
+<div class="h" style="margin:8px 0">不會自動送出任何資料，由你自己傳給 App 作者；可以另外附截圖。</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button onclick="rpCopy()">📋 複製</button><button class="pri" onclick="rpShare()">📤 分享</button></div>
+<textarea id="rpOut" rows="8" readonly style="display:none;width:100%;margin-top:8px;font-size:12px"></textarea>
+</div></div>
 <div id="toast"></div>
 
-<script src="js/theme.js?v=202612101113"></script>
-<script src="js/icons.js?v=202612101113"></script>
-<script src="js/tip.js?v=202612101113"></script>
-<script src="js/policy.js?v=202612101113"></script>
-<script src="js/state.js?v=202612101113"></script>
-<script src="js/fields.js?v=202612101113"></script>
-<script src="js/engine.js?v=202612101113"></script>
-<script src="js/charts.js?v=202612101113"></script>
-<script src="js/ui-core.js?v=202612101113"></script>
-<script src="js/ui-loan.js?v=202612101113"></script>
-<script src="js/ui-rent.js?v=202612101113"></script>
-<script src="js/ui-comm.js?v=202612101113"></script>
-<script src="js/ui-market.js?v=202612101113"></script>
-<script src="js/ui-sale.js?v=202612101113"></script>
-<script src="js/ui-chart.js?v=202612101113"></script>
-<script src="js/main.js?v=202612101113"></script>
+<script src="js/theme.js?v=202612111452"></script>
+<script src="js/icons.js?v=202612111452"></script>
+<script src="js/tip.js?v=202612111452"></script>
+<script src="js/policy.js?v=202612111452"></script>
+<script src="js/state.js?v=202612111452"></script>
+<script src="js/fields.js?v=202612111452"></script>
+<script src="js/engine.js?v=202612111452"></script>
+<script src="js/charts.js?v=202612111452"></script>
+<script src="js/ui-core.js?v=202612111452"></script>
+<script src="js/ui-loan.js?v=202612111452"></script>
+<script src="js/ui-rent.js?v=202612111452"></script>
+<script src="js/ui-comm.js?v=202612111452"></script>
+<script src="js/ui-market.js?v=202612111452"></script>
+<script src="js/ui-sale.js?v=202612111452"></script>
+<script src="js/ui-report.js?v=202612111452"></script>
+<script src="js/ui-chart.js?v=202612111452"></script>
+<script src="js/main.js?v=202612111452"></script>
 </body></html>
