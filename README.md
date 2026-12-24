@@ -32,14 +32,19 @@
 | `js/ui-loan.js`、`js/ui-rent.js`、`js/ui-chart.js` | 💰 房貸＋📅 明細、🔑 出租、主圖表 |
 | `js/ui-sale.js` | 💸 出售 |
 | `js/ui-market.js` | 🏘️ 租金行情（讀 `data/rent/`） |
+| `js/ui-comm.js` | 🏘️ 社區實價（讀 `data-sale` 分支） |
+| `js/ui-report.js` | 💬 回報問題 |
 | `js/main.js` | 啟動與整體流程 |
 | `tools/fetch_rent.py` | 下載並整理實價登錄租賃資料（Actions：更新租金行情，每月 6 日） |
-| `tools/test/rent_data_test.py` | 租金整理的測試（虛構 CSV） |
+| `tools/fetch_sale.py` | 下載並整理實價登錄買賣資料（Actions：更新社區實價，每月 7 日，存到 `data-sale` 分支） |
+| `tools/test/rent_data_test.py`、`sale_data_test.py` | 租金、買賣整理的測試（虛構 CSV） |
 | `js/tip.js` | ⓘ 說明小視窗（沿用投資帳本） |
 | `js/theme.js` | 亮色／暗色主題（記在這台裝置，不進設定檔） |
 | `js/icons.js` | 線條圖示：顯示時把 emoji 換成 Lucide SVG |
-| `tools/test/engine-test.mjs` | 測試：`node tools/test/engine-test.mjs` |
+| `tools/test/engine-test.mjs` | 計算核心的測試 |
+| `tools/test/all.mjs` | 一次跑完全部測試：`node tools/test/all.mjs` |
 | `tools/bump.mjs` | 改版時更新 js 版本號：`node tools/bump.mjs` |
+| `AGENTS.md` | 給 AI 開發工具的規則（用任何工具開發都先讀） |
 
 介面設計參考 [unslop](https://github.com/heydamir/unslop)（Damir Sokolovsky，CC BY 4.0）；圖示來自 [Lucide](https://lucide.dev)（ISC，授權全文 `js/icons-LICENSE.txt`）。
 
