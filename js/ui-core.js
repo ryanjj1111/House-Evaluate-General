@@ -160,6 +160,6 @@ function gdGo(id) { const d = $(id); if (!d) return; d.open = true; d.scrollInto
 function buildStatic() {
  const Q = POLICY.qingan, ex = qinganLadder('2024-03', 1.775);
  $('fmQ').innerHTML = `自撥款日起 ${Q.full / 12} 年完整補貼（合計 ${Q.sub / 0.25} 碼），之後每年少半碼（${Q.step}%），遞減 ${Q.steps} 次後回到原利率。例：2024-03 撥款、補貼後 1.775%：` +
-  ex.map(x => `<code>${ymTxt(x.from)} ${pc(x.r)}</code>`).join(' → ') + '。';
- $('fmSrc').innerHTML = `政策資料確認日：${POLICY.date}。來源：<a href="${Q.url}" target="_blank" rel="noopener">${esc(Q.src)}</a>、` + [...POLICY.rentSrc, [POLICY.refi.src, POLICY.refi.url], ...POLICY.houseLand.src].map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('、') + '。';
+  ex.map(x => `<code>${ymTxt(x.from)} ${pc(x.r)}</code>`).join(' → ') + '（還沒加上之後的升降息）。';
+ $('fmSrc').innerHTML = `政策資料確認日：${POLICY.date}。來源：<a href="${Q.url}" target="_blank" rel="noopener">${esc(Q.src)}</a>、` + [...POLICY.rateAdj.map(x => [x.src, x.url]), ...POLICY.rentSrc, [POLICY.refi.src, POLICY.refi.url], ...POLICY.houseLand.src].map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('、') + '。';
 }

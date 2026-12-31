@@ -57,6 +57,8 @@ function calcRent() {
  const al = [];
  if (!c.breach && D.loan.rateMode === 'qingan') al.push(`⚠️ 新青安：選「否」代表出租前會先轉貸成一般房貸${c.changed ? `（這裡用 ${pc(c.newRate)}，轉貸費用約 ${f0(c.refiCost.total)} 元，攤在第一年）` : '（還沒填出租後利率，目前沿用新青安利率，會低估成本）'}。如果沒轉貸就出租，屬於違規，請改選「是」。`);
  if (c.breach) al.push(`🚫 新青安違規：新青安要自住，出租會被終止補貼、追回違規日起的補貼，並重新核定條件（這裡用 ${pc(c.newRate)}）。第一年多付利息約 ${w1(c.breachInt * 12)} 萬；銀行也可能收回部分借款或縮短年限、寬限期。`);
+ const late = c.changed ? adjList(D.loan).filter(a => YM.p(a.from) > YM.p(c.start)) : [];
+ if (late.length) al.push(`📈 利率調整：${late.map(a => ymTxt(a.from)).join('、')} 的升降息在出租之後，只算進「自住」；${c.breach ? '違規後' : '出租後'}利率照你填的 ${pc(c.newRate)} 算，需要的話自己調整。`);
  al.push(`🏷️ 自住優惠會中斷：房地合一自住優惠（獲利 400 萬內免稅、超過部分 10%）的條件是出售前 6 年內沒有出租。${ymTxt(c.start)} 出租後，要到搬回自住滿 6 年才能再用（💸 出售頁可以看差多少）。`);
  if (sel === 'normal') al.push(`🏠 房屋稅：一般出租要在出租那年 3/22 前向地方稅務局申請，並在 5 月申報租賃所得達租金標準，才能用 1.5%；沒有申請會用非自住 ${POLICY.houseTaxNonSelf}%（每年約 ${f0(c.self.houseTax * 12 / (+D.hold.selfRate || 1) * POLICY.houseTaxNonSelf)} 元）。`);
  al.push('🌱 地價稅、土地增值稅：出租後不能用自用住宅 2‰ 地價稅（一般 10‰ 起），出售時也不能用自用住宅 10% 的土地增值稅率。');
