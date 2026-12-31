@@ -31,7 +31,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const DEMO_DATA = {
  loan: { amt: 900, disb: '2024-03-15', yrs: 30, grace: 36, method: 'pi', rateMode: 'qingan', qa: { sub: 1.775, base: '' }, pre: [], extra: { amt: 0, from: '' } },
  stressPct: 0.5,
- house: { city: 'b', dist: '北屯區', rooms: 3, ping: 32, built: 2016, btype: '大樓', park: true, carPing: 7, carPrice: 180, comm: null,
+ house: { city: 'b', dist: '北屯區', rooms: 3, ping: 28, built: 2012, btype: '大樓', park: true, carPing: 10, carPrice: 180, comm: null,
   buyDate: '2024-03-12', price: 1180, buyCost: 150000, improve: 0, selfSince: '' },
  sale: { date: '', priceMode: 'growth', est: 1250, growth: 1.5, price: '', brokerPct: 2, other: 10000, feeMode: 'actual', landGain: 0, usedSelf: false, landUsed: false, path: 'self' },
  hold: { mgmt: 2800, mgmtPer: 'm', houseTax: 6500, landTax: 900, selfRate: 1, incomeRate: 12 },
