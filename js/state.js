@@ -25,13 +25,13 @@ const DEF = {
  }
 };
 const clone = o => JSON.parse(JSON.stringify(o));
-// 示範模式用的虛構房子（給別人看時用，不會存檔）：臺中南區 3 房、1,180 萬、新青安 900 萬、2024-03 撥款、寬限 3 年
+// 示範模式用的虛構房子（給別人看時用，不會存檔）：臺中北屯區 3 房、1,180 萬、新青安 900 萬、2024-03 撥款、寬限 3 年
 // 出租開始年月：進入示範時套用當月（ui-core.js demoOn）；出售日留空＝自住滿 6 年隔天，所以不管哪天打開都看得到「出租」「出售」的比較
 // 新青安違規預設否、搬出後的房租預設 0，要展示時再自己打開或填
 const DEMO_DATA = {
  loan: { amt: 900, disb: '2024-03-15', yrs: 30, grace: 36, method: 'pi', rateMode: 'qingan', qa: { sub: 1.775, base: '' }, pre: [], extra: { amt: 0, from: '' } },
  stressPct: 0.5,
- house: { city: 'b', dist: '南區', rooms: 3, ping: 32, built: 2016, btype: '大樓', park: true, carPing: 7, carPrice: 180, comm: null,
+ house: { city: 'b', dist: '北屯區', rooms: 3, ping: 28, built: 2012, btype: '大樓', park: true, carPing: 10, carPrice: 180, comm: null,
   buyDate: '2024-03-12', price: 1180, buyCost: 150000, improve: 0, selfSince: '' },
  sale: { date: '', priceMode: 'growth', est: 1250, growth: 1.5, price: '', brokerPct: 2, other: 10000, feeMode: 'actual', landGain: 0, usedSelf: false, landUsed: false, path: 'self' },
  hold: { mgmt: 2800, mgmtPer: 'm', houseTax: 6500, landTax: 900, selfRate: 1, incomeRate: 12 },
