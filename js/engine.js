@@ -50,12 +50,31 @@ function rateAt(ladder, ym, shock) {
  return r;
 }
 
-// 實際使用的利率階梯：single 單一利率（預設）、qingan 新青安自動產生、custom 自訂多段
-function loanLadder(L) {
+// 利率調整（升息／降息）：L.adj＝[{ from:'YYYY-MM', dir:'up'|'down', d:幅度% }]。從 from 那個月起，之後每一段利率都加（減）d；from 之前完全不變。
+// 單一利率、新青安適用；自訂多段利率本來就是逐段輸入，不套用。早於撥款月的不套用（撥款時的利率已經包含）。同一個月可以有好幾筆，會累加。
+const adjDelta = a => a.dir === 'down' ? -Math.abs(+a.d || 0) : +a.d || 0;   // 選升息但填了負數，當成降息
+function adjList(L) {
+ if (L.rateMode === 'custom') return [];
+ const p0 = YM.p(L.disb);
+ return (L.adj || []).filter(a => a && YM.ok(a.from) && adjDelta(a) !== 0 && !(YM.p(a.from) < p0))
+  .map(a => ({ ...a, from: YM.s(YM.p(a.from)) })).sort((a, b) => YM.p(a.from) - YM.p(b.from));
+}
+function applyAdj(base, adj) {
+ if (!adj.length || !base.some(x => YM.ok(x.from))) return base;
+ const ps = [...new Set([...base.filter(x => YM.ok(x.from)), ...adj].map(x => YM.p(x.from)))].sort((a, b) => a - b);
+ return ps.map(p => {
+  const from = YM.s(p), r = rateAt(base, from), on = adj.filter(a => YM.p(a.from) <= p);
+  return { from, r: on.length ? Math.max(0, round4(on.reduce((s, a) => s + adjDelta(a), r))) : r };
+ });
+}
+
+// 實際使用的利率階梯：single 單一利率（預設）、qingan 新青安自動產生、custom 自訂多段；前兩種再加上利率調整
+function baseLadder(L) {
  if (L.rateMode === 'qingan') return qinganLadder(String(L.disb).slice(0, 7), L.qa && L.qa.sub, L.qa && L.qa.base);
  if (L.rateMode === 'custom') return L.ladder || [];
  return [{ from: String(L.disb || '').slice(0, 7), r: +L.rate || 0 }];
 }
+function loanLadder(L) { return applyAdj(baseLadder(L), adjList(L)); }
 
 // 期數相關的推導值：首期、首次本息月、本息期數、寬限期期數
 function loanTiming(L) {
@@ -172,12 +191,34 @@ function holdMonthly(H = {}) {
 //   應稅所得 = max(0, 月租 − 每屋每月免稅額) × (1 − 必要費用率)
 function rentTax(m, M, rate) { return Math.max(0, m - (M.exempt || 0)) * (1 - M.exp) * (+rate || 0) / 100; }
 
-// 從某個月起改用新利率（出租後轉貸、或新青安違規後重新核定）
+// 從某個月起改用新利率（出租後轉貸、或新青安違規後重新核定）。改用後就是填的那個利率，之後的利率調整不會自動加上去
 function rateFrom(L, from, rate) {
  const lad = loanLadder(L).filter(x => YM.p(x.from) < YM.p(from));
  return { ...L, rateMode: 'custom', ladder: [...lad, { from: String(from).slice(0, 7), r: +rate }] };
 }
 const breachLoan = rateFrom;   // 舊名稱
+// 每一筆利率調整的效果：開始影響的那一期（撥款月就調整的，看首期）的利率與月付，調整前 → 調整後（前面的調整都已經算進去）
+function adjEffects(L) {
+ const A = adjList(L);
+ return A.map((a, i) => {
+  const at = adj => schedule({ ...L, adj }).find(x => x.ym >= a.from) || null, x0 = at(A.slice(0, i)), x1 = at(A.slice(0, i + 1));
+  return { id: a.id, from: a.from, d: adjDelta(a), r0: x0 ? x0.r : null, r1: x1 ? x1.r : null, pay0: x0 ? x0.base : null, pay1: x1 ? x1.base : null };
+ });
+}
+// 還沒套用的官方基準利率調整（只有新青安）：撥款日在生效日以前，而且沒有套用過、也沒有自己加過
+// 自己加過＝同方向同幅度、月份差 3 個月以內（各銀行開始用新利率的月份不同）；自己加的一筆只抵一次官方調整。沒填完整的不算
+function pendingAdj(L, list = POLICY.rateAdj) {
+ if (L.rateMode !== 'qingan' || !YM.ok(L.disb)) return [];
+ const A = adjList(L), own = A.filter(a => !list.some(o => o.id === a.id));
+ return list.filter(o => {
+  if (!(String(L.disb) < o.eff) || A.some(a => a.id === o.id)) return false;
+  const i = own.findIndex(a => Math.abs(YM.p(a.from) - YM.p(o.from)) <= 3 && near6(adjDelta(a), adjDelta(o)));
+  if (i >= 0) own.splice(i, 1);
+  return i < 0;
+ });
+}
+const near6 = (a, b) => Math.abs(a - b) < 1e-6;
+
 // 出租後的貸款：
 //  breach（新青安出租違規）：出租那個月起改用違規後利率 breachRate（留空用政策預設 2.75%）。違規會終止補貼、追回違規日起已撥的補貼並重新核定條件，經濟上等於從違規日起就沒有補貼。
 //  沒有違規：有填「出租後利率」newRate（例如轉貸成一般房貸）就從出租那個月起改用；留空＝利率不變。
@@ -372,4 +413,4 @@ function saleScan(S, now, from, n) {
  return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { YM, pmt, nper, qinganLadder, rateAt, loanLadder, loanTiming, schedule, scheduleRaw, loanSummary, byYear, prepayEffect, stress, holdMonthly, rentTax, rateFrom, breachLoan, rentStart, rentLoan, isRefi, rentRows, refiCost, refiCompare, rentCompare, rentBreakeven, DT, holdRate, nextRateDrop, saleDates, saleCalc, saleScan, rentFlow };
+if (typeof module !== 'undefined') module.exports = { YM, pmt, nper, qinganLadder, rateAt, loanLadder, adjList, adjEffects, pendingAdj, loanTiming, schedule, scheduleRaw, loanSummary, byYear, prepayEffect, stress, holdMonthly, rentTax, rateFrom, breachLoan, rentStart, rentLoan, isRefi, rentRows, refiCost, refiCompare, rentCompare, rentBreakeven, DT, holdRate, nextRateDrop, saleDates, saleCalc, saleScan, rentFlow };

@@ -88,7 +88,7 @@ label.ck{flex-direction:row;align-items:center;gap:4px;font-size:12px;color:var(
 input.bad,input:invalid{border-color:var(--bad);background:var(--badbg)}
 #cvi,.cvi{font-size:11.5px;min-height:17px;margin:2px 0;color:var(--tx2);display:flex;flex-wrap:wrap;gap:1px 8px}
 .lg{font-size:11px;text-align:center;color:var(--mut);margin-top:2px}.lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin:0 3px 0 8px}
-.row{display:grid;gap:4px;margin-bottom:4px;align-items:end}.r-lad{grid-template-columns:1fr 1fr 34px}.r-pre{grid-template-columns:1.1fr .8fr 1fr 34px}
+.row{display:grid;gap:4px;margin-bottom:4px;align-items:end}.r-lad{grid-template-columns:1fr 1fr 34px}.r-pre{grid-template-columns:1.1fr .8fr 1fr 34px}.r-adj{grid-template-columns:1.2fr 1fr .8fr 34px}
 .row button{padding:6px 0}
 .lad{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.lad span{background:var(--soft2);border-radius:6px;padding:2px 7px;font-size:12px}.lad span.now{background:var(--pris);color:var(--prit);font-weight:600}
 .st td,.st th{font-size:12.5px}
@@ -169,7 +169,7 @@ details>summary{transition:color .15s}
 <div class="pg" id="pgL">
  <details class="p fd" data-k="loan" open><summary class="fs"><b>🏦 貸款條件</b><span class="ib" role="button" tabindex="0" data-tn="貸款條件" data-tt="依銀行的貸款契約或撥款通知填寫。&#10;寬限期：只繳利息、不還本金的期數。&#10;「首次本息月／本息期數」通常不用填；如果銀行的實際扣款和這裡算的差一個月，再到「進階」修正。">ⓘ</span></summary>
   <div id="loanIn"></div></details>
- <details class="p fd" data-k="rate" open><summary class="fs"><b>📈 利率</b><span class="ib" role="button" tabindex="0" data-tn="利率" data-tt="新青安：自撥款日起 3 年完整補貼（合計 2 碼），之後每年少半碼，第 7 年起回到原利率。原利率會隨中華郵政 2 年期定儲機動利率（基準利率）變動，留空時用「補貼後利率＋0.5%」估計。&#10;自訂：自己輸入每一段利率的起始年月（例如一般房貸的前 1 年優惠、之後機動）。">ⓘ</span></summary>
+ <details class="p fd" data-k="rate" open><summary class="fs"><b>📈 利率</b><span class="ib" role="button" tabindex="0" data-tn="利率" data-tt="新青安：自撥款日起 3 年完整補貼（合計 2 碼），之後每年少半碼，第 7 年起回到原利率。原利率留空時用「補貼後利率＋0.5%」估計。&#10;中途升息、降息：加在「利率調整」，選從哪個月起、升或降多少，之前的月份不會變。&#10;自訂：自己輸入每一段利率的起始年月（例如一般房貸的前 1 年優惠、之後機動）。">ⓘ</span></summary>
   <div id="rateIn"></div></details>
  <details class="p fd" data-k="pre" open><summary class="fs"><b>💵 提前還款</b><span class="ib" role="button" tabindex="0" data-tn="提前還款" data-tt="縮短年限：月付不變，提早還清，省比較多利息。&#10;降低月付：還款年限不變，之後每月少繳一些。&#10;每月多還：從指定年月起每月額外還本金（縮短年限）。&#10;注意：部分房貸有綁約期，提前還款要付違約金；新青安一般沒有，仍以銀行為準。">ⓘ</span></summary>
   <div id="preIn"></div><div id="preOut"></div></details>
@@ -234,6 +234,7 @@ details>summary{transition:color .15s}
 <ul><li><b>貸款條件</b>：依貸款契約填寫。寬限期是只繳利息的期數（3 年＝36 期）。</li>
 <li><b>進階：對齊銀行實際扣款</b>：通常留空。如果銀行第一次本息扣款的月份或期數和這裡不同，填「首次本息月」和「本息期數」（例如 2027-04、324 期）。</li>
 <li><b>利率方案</b>：<b>單一利率</b>（預設）整段同一個利率；<b>新青安</b>自動產生補貼遞減的利率階梯；<b>自訂多段</b>自己輸入每一段的起始年月和利率。</li>
+<li><b>利率調整（升息／降息）</b>：單一利率和新青安中途遇到升息、降息時，在「📈 利率」新增一筆：從哪個月的扣款開始、升或降多少（半碼＝0.125%）。那個月起每一段利率一起加減，之前的利率、月付、餘額都不變。青安基準利率有調整時會出現 📢 提示，按「套用」就好。銀行開始用新利率的月份如果不同，把月份改成銀行通知的那個月。</li>
 <li><b>提前還款</b>：一次還款可選「縮短年限」或「降低月付」，也可以設定每月多還；會顯示省下多少利息、提早多久還清。</li>
 <li><b>升息壓力測試</b>：固定比較升息 0.25%、0.5%，再加上你輸入的升息幅度。</li>
 <li><b>圖表</b>：手指按住左右拖動看每個月的數值；「5 年｜10 年｜全部｜自訂」切換範圍（起點預設是撥款日，可在 ⚙️ 改成今天前 1 年）；點圖例可以開關那條線；⚙️ 可以選要顯示的線和重點卡；📌 讓圖表在捲動時固定在上方。每月月付圖：紫色是本金、墨青色是利息，疊起來就是月付。</li></ul></details>
@@ -267,6 +268,7 @@ details>summary{transition:color .15s}
   <div>寬限期只繳利息：<code>利息 = 剩餘本金 × 年利率 ÷ 12</code>。寬限期結束後，用剩下的期數攤還全部本金，所以月付會明顯跳升。</div>
   <h3>利率變動（機動利率）</h3>
   <div>利率改變的那一期，用「當時剩餘本金、剩餘期數、新利率」重算月付；還款年限不變。</div>
+  <div>利率調整：從生效月起，<code>利率 = 原本那一段的利率 ± 調整幅度</code>（好幾筆就累加，最低 0%）；生效月以前的每一期都不重算。</div>
   <h3>本金均攤</h3>
   <div><code>每期本金 = 剩餘本金 ÷ 剩餘期數</code>，利息另計。前期月付最高、之後逐月下降，總利息比本息均攤少。</div>
   <h3>提前還款</h3>
@@ -339,21 +341,21 @@ details>summary{transition:color .15s}
 </div></div>
 <div id="toast"></div>
 
-<script src="js/theme.js?v=202612312255"></script>
-<script src="js/icons.js?v=202612312255"></script>
-<script src="js/tip.js?v=202612312255"></script>
-<script src="js/policy.js?v=202612312255"></script>
-<script src="js/state.js?v=202612312255"></script>
-<script src="js/fields.js?v=202612312255"></script>
-<script src="js/engine.js?v=202612312255"></script>
-<script src="js/charts.js?v=202612312255"></script>
-<script src="js/ui-core.js?v=202612312255"></script>
-<script src="js/ui-loan.js?v=202612312255"></script>
-<script src="js/ui-rent.js?v=202612312255"></script>
-<script src="js/ui-comm.js?v=202612312255"></script>
-<script src="js/ui-market.js?v=202612312255"></script>
-<script src="js/ui-sale.js?v=202612312255"></script>
-<script src="js/ui-report.js?v=202612312255"></script>
-<script src="js/ui-chart.js?v=202612312255"></script>
-<script src="js/main.js?v=202612312255"></script>
+<script src="js/theme.js?v=202612312257"></script>
+<script src="js/icons.js?v=202612312257"></script>
+<script src="js/tip.js?v=202612312257"></script>
+<script src="js/policy.js?v=202612312257"></script>
+<script src="js/state.js?v=202612312257"></script>
+<script src="js/fields.js?v=202612312257"></script>
+<script src="js/engine.js?v=202612312257"></script>
+<script src="js/charts.js?v=202612312257"></script>
+<script src="js/ui-core.js?v=202612312257"></script>
+<script src="js/ui-loan.js?v=202612312257"></script>
+<script src="js/ui-rent.js?v=202612312257"></script>
+<script src="js/ui-comm.js?v=202612312257"></script>
+<script src="js/ui-market.js?v=202612312257"></script>
+<script src="js/ui-sale.js?v=202612312257"></script>
+<script src="js/ui-report.js?v=202612312257"></script>
+<script src="js/ui-chart.js?v=202612312257"></script>
+<script src="js/main.js?v=202612312257"></script>
 </body></html>

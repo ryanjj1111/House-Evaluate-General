@@ -7,6 +7,7 @@
 const ICP={
 "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
 "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>",
+"megaphone": "<path d=\"M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z\"/><path d=\"M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14\"/><path d=\"M8 6v8\"/>",
 "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>",
 "message-circle": "<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>",
 "share-2": "<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\"/><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\"/>",
@@ -46,7 +47,7 @@ const ICP={
 "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"
 };
 function ic(n,c){const p=ICP[n];if(!p)return'';return`<svg class="i${n=='tick'?' i-tick':''}${c?' '+c:''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n=='tick'?2.2:1.75}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`}
-const EMI={'💬':['message-circle'],'📤':['share-2'],'🔒':['lock'],'👀':['eye'],'🕘':['history'],'✅':['tick','ok'],'✓':['tick','ok'],'⚠':['triangle-exclamation-point','wn'],'⏳':['hourglass','mut'],'🚫':['ban','bad'],'⛔':['ban','bad'],'❌':['x','wn'],'🏠':['house'],'🔑':['key-round'],'💸':['hand-coins'],'📅':['calendar'],'⚙':['settings'],'💰':['coins'],'📌':['pin'],'🔁':['repeat'],'⬆':['upload'],'⬇':['download'],'↺':['rotate-ccw'],'📖':['book-open'],'📋':['clipboard-list'],'🏘':['map-pin-house'],'💾':['save'],'📈':['chart-line'],'📝':['notebook-pen'],'🧾':['receipt'],'🗓':['calendar-range'],'🚀':['rocket'],'📐':['ruler'],'📚':['library'],'✕':['x'],'🗑':['trash'],'🏦':['landmark'],'💵':['banknote'],'🌡':['thermometer'],'ℹ':['info'],'🏷':['tag'],'🌱':['sprout']};
+const EMI={'📢':['megaphone'],'💬':['message-circle'],'📤':['share-2'],'🔒':['lock'],'👀':['eye'],'🕘':['history'],'✅':['tick','ok'],'✓':['tick','ok'],'⚠':['triangle-exclamation-point','wn'],'⏳':['hourglass','mut'],'🚫':['ban','bad'],'⛔':['ban','bad'],'❌':['x','wn'],'🏠':['house'],'🔑':['key-round'],'💸':['hand-coins'],'📅':['calendar'],'⚙':['settings'],'💰':['coins'],'📌':['pin'],'🔁':['repeat'],'⬆':['upload'],'⬇':['download'],'↺':['rotate-ccw'],'📖':['book-open'],'📋':['clipboard-list'],'🏘':['map-pin-house'],'💾':['save'],'📈':['chart-line'],'📝':['notebook-pen'],'🧾':['receipt'],'🗓':['calendar-range'],'🚀':['rocket'],'📐':['ruler'],'📚':['library'],'✕':['x'],'🗑':['trash'],'🏦':['landmark'],'💵':['banknote'],'🌡':['thermometer'],'ℹ':['info'],'🏷':['tag'],'🌱':['sprout']};
 const EMI_RE=new RegExp('\\p{Regional_Indicator}{2}\\s?|(?:'+Object.keys(EMI).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\uFE0F?','gu');
 // 整個畫面都換（含使用說明、ⓘ 說明小視窗）
 const EMI_ROOTS='body';

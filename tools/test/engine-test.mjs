@@ -5,7 +5,7 @@ import fs from 'fs'; import vm from 'vm'; import path from 'path'; import { file
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ctx = vm.createContext({ console });
 for (const f of ['js/policy.js', 'js/state.js', 'js/engine.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
-vm.runInContext('globalThis.__E={YM,pmt,nper,qinganLadder,rateAt,loanLadder,loanTiming,schedule,loanSummary,byYear,prepayEffect,stress,holdMonthly,rentTax,rateFrom,breachLoan,rentStart,rentLoan,isRefi,rentRows,refiCost,refiCompare,rentCompare,rentBreakeven,POLICY,DEF,norm,DT,holdRate,nextRateDrop,saleDates,saleCalc,saleScan,rentFlow,DATA_V,DEMO_DATA}', ctx);
+vm.runInContext('globalThis.__E={YM,pmt,nper,qinganLadder,rateAt,loanLadder,adjList,adjEffects,pendingAdj,loanTiming,schedule,loanSummary,byYear,prepayEffect,stress,holdMonthly,rentTax,rateFrom,breachLoan,rentStart,rentLoan,isRefi,rentRows,refiCost,refiCompare,rentCompare,rentBreakeven,POLICY,DEF,norm,DT,holdRate,nextRateDrop,saleDates,saleCalc,saleScan,rentFlow,DATA_V,DEMO_DATA}', ctx);
 const E = ctx.__E;
 
 let fail = 0, pass = 0;
@@ -73,6 +73,62 @@ ok('覆寫首次本息月', To.graceN === 23 && To.amN === 337 && To.last === '2
 // ---------- 7. 升息壓力
 const S = E.stress(L, '2027-06', [25, 50]);
 ok('升息 1 碼月付增加', S[0].dPay > 0 && S[1].dPay > S[0].dPay && S[1].dInt > S[0].dInt);
+
+// ---------- 7b. 利率調整（升息／降息）：生效月以前完全不變，生效月起每一段一起加減
+const J = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const up1 = { from: '2027-01', dir: 'up', d: 0.125 }, dn1 = { from: '2027-01', dir: 'down', d: 0.125 };
+const LS = { amt: 600, disb: '2025-02-10', yrs: 20, grace: 0, method: 'pi', rateMode: 'single', rate: 2.2 };
+const lad = E.loanLadder({ ...L, adj: [up1] });
+ok('新青安＋升息半碼：各階一起加', J(lad.map(x => [x.from, x.r]), [['2024-03', 1.775], ['2027-01', 1.9], ['2027-03', 2.025], ['2028-03', 2.15], ['2029-03', 2.275], ['2030-03', 2.4]]), JSON.stringify(lad));
+ok('新青安＋降息半碼：各階一起減', J(E.loanLadder({ ...L, adj: [dn1] }).map(x => x.r), [1.775, 1.65, 1.775, 1.9, 2.025, 2.15]));
+ok('單一利率＋升息', J(E.loanLadder({ ...LS, adj: [up1] }), [{ from: '2025-02', r: 2.2 }, { from: '2027-01', r: 2.325 }]));
+ok('沒有調整：階梯和原本一樣', J(E.loanLadder(L), E.qinganLadder('2024-03', 1.775)) && J(E.schedule({ ...L, adj: [] }), E.schedule(L)));
+const kinds = { 新青安: L, 本金均攤: Lp, 縮短年限: Lt, 降低月付: Lq, 每月多還: Le, 單一利率: LS, 寬限期中調整: { ...L, grace: 60 }, 填了原利率: { ...L, qa: { sub: 1.775, base: 2.4 } } };
+for (const [name, X] of Object.entries(kinds)) for (const a of [up1, dn1]) {
+ const w = `${name}＋${a.dir === 'up' ? '升息' : '降息'}`, A0 = E.schedule(X), A1 = E.schedule({ ...X, adj: [a] }), sgn = a.dir === 'up' ? 1 : -1;
+ const o0 = A0.filter(x => x.ym < a.from), o1 = A1.filter(x => x.ym < a.from);
+ ok(`${w}：生效月以前每一期都不變`, o0.length > 20 && J(o0, o1), [o0.length, o1.length]);
+ const n0 = A0.filter(x => x.ym >= a.from), n1 = A1.filter(x => x.ym >= a.from), m = Math.min(n0.length, n1.length);
+ ok(`${w}：生效月起利率都差半碼`, m > 100 && n0.slice(0, m).every((x, i) => near(n1[i].r - x.r, sgn * 0.125, 1e-9)));
+ ok(`${w}：生效月的月付跟著${a.dir === 'up' ? '增加' : '減少'}`, sgn * (n1[0].base - n0[0].base) > 0, [n0[0].base, n1[0].base]);
+}
+const Ju = E.schedule({ ...L, adj: [up1] }), jb = Ju.find(x => x.ym === '2026-12'), j1 = Ju.find(x => x.ym === '2027-01');
+ok('升息後月付＝公式（當時剩餘本金、剩餘期數、新利率）', near(j1.base, P(jb.bal, 1.9, 336 - E.YM.diff('2026-04', '2027-01')), 0.01), j1.base);
+ok('升息不改變期數與還清月', Ju.length === 360 && Ju[359].ym === '2054-03' && Ju[359].bal === 0);
+const s0 = E.loanSummary(L, '2027-01'), s1u = E.loanSummary({ ...L, adj: [up1] }, '2027-01');
+ok('已繳利息、目前餘額不變；未來利息增加', s0.intPaid === s1u.intPaid && s0.balNow === s1u.balNow && s1u.intFuture > s0.intFuture);
+const two = [{ from: '2027-01', dir: 'up', d: 0.125 }, { from: '2028-06', dir: 'down', d: 0.25 }];
+const l2 = E.loanLadder({ ...LS, adj: two });
+ok('先升後降會累加（順序不影響）', J(l2.map(x => x.r), [2.2, 2.325, 2.075]) && J(l2, E.loanLadder({ ...LS, adj: two.slice().reverse() })), JSON.stringify(l2));
+ok('後來加的降息不影響前一次升息的期間', J(E.schedule({ ...LS, adj: [two[0]] }).filter(x => x.ym < '2028-06'), E.schedule({ ...LS, adj: two }).filter(x => x.ym < '2028-06')));
+ok('同月升降相同幅度會抵銷', J(E.schedule({ ...LS, adj: [up1, dn1] }), E.schedule(LS)));
+ok('利率最低 0%', E.loanLadder({ ...LS, adj: [{ from: '2027-01', dir: 'down', d: 5 }] })[1].r === 0);
+ok('早於撥款月、沒填月份、幅度 0 或空白：不套用', E.adjList({ ...LS, adj: [{ from: '2024-01', dir: 'up', d: 1 }, { from: '', dir: 'up', d: 1 }, { from: '2027-01', dir: 'up', d: 0 }, { from: '2027-01', dir: 'up', d: '' }] }).length === 0);
+const LC = { ...LS, rateMode: 'custom', ladder: [{ from: '2025-02', r: 2 }, { from: '2026-02', r: 2.4 }] };
+ok('自訂多段利率不套用', J(E.schedule({ ...LC, adj: [up1] }), E.schedule(LC)));
+// 出租：違規後利率照填的算，出租前的升息要算進去、出租後的不加
+const SB = { loan: { ...L, adj: [up1, { from: '2029-01', dir: 'up', d: 0.125 }] }, rent: { start: '2028-01', breach: true, breachRate: 2.75 } }, RB = E.rentRows(SB);
+ok('出租違規＋利率調整', near(RB.find(x => x.ym === '2027-02').r, 1.9, 1e-9) && RB.filter(x => x.ym >= '2028-01').every(x => x.r === 2.75));
+const SF = { loan: { ...LS, adj: [up1, { from: '2029-01', dir: 'up', d: 0.125 }] }, rent: { start: '2028-01', breach: false, newRate: 2.6, refi: { yrs: 30, grace: 0 } } }, RF = E.rentRows(SF);
+ok('轉貸＋利率調整：轉貸後照填的利率', RF.filter(x => x.ym >= '2028-01').every(x => x.r === 2.6) && near(RF.find(x => x.ym === '2027-12').r, 2.325, 1e-9));
+const ef = E.adjEffects({ ...L, adj: [up1] })[0];
+ok('調整前後的利率與月付', near(ef.r0, 1.775, 1e-9) && near(ef.r1, 1.9, 1e-9) && near(ef.pay1, j1.base, 0.01) && near(ef.pay0, R.find(x => x.ym === '2027-01').base, 0.01));
+// 多筆：每一筆的「調整前」要把前面的（含同一個月的）都先算進去
+const em = E.adjEffects({ ...L, adj: [{ from: '2027-01', dir: 'up', d: 0.25 }, { from: '2027-01', dir: 'up', d: 0.125, id: 'B' }, { from: '2027-02', dir: 'down', d: 0.25 }] });
+ok('多筆調整：前後利率接得起來', J(em.map(x => [x.r0, x.r1]), [[1.775, 2.025], [2.025, 2.15], [2.15, 1.9]]) && em[1].id === 'B' && near(em[0].pay1, em[1].pay0, 0.01), JSON.stringify(em));
+const e0 = E.adjEffects({ ...LS, adj: [{ from: '2025-02', dir: 'up', d: 0.125 }] })[0];
+ok('撥款月就調整：看首期，不會說沒有影響', near(e0.r0, 2.2, 1e-9) && near(e0.r1, 2.325, 1e-9) && e0.pay1 > e0.pay0, JSON.stringify(e0));
+ok('還清以後才調整：沒有影響', E.adjEffects({ ...LS, adj: [{ from: '2050-01', dir: 'up', d: 0.125 }] })[0].r1 === null);
+// 官方基準利率調整的提示
+const OF = [{ id: 'T1', eff: '2026-12-23', from: '2027-01', dir: 'up', d: 0.125 }];
+const pend = o => E.pendingAdj({ ...L, ...o }, OF).length;
+ok('官方調整：撥款在生效日前的新青安才提示', pend({}) === 1 && pend({ disb: '2026-12-22' }) === 1 && pend({ disb: '2026-12-23' }) === 0 && pend({ rateMode: 'single', rate: 2 }) === 0 && pend({ rateMode: 'custom', ladder: [] }) === 0);
+ok('官方調整：套用過（就算改了月份）或自己加過同一筆就不再提示', pend({ adj: [{ id: 'T1', from: '2027-02', dir: 'up', d: 0.125 }] }) === 0 && pend({ adj: [up1] }) === 0 && pend({ adj: [dn1] }) === 1);
+ok('官方調整：自己加的月份差 3 個月以內算同一筆，差更多、幅度不同的不算', pend({ adj: [{ ...up1, from: '2027-02' }] }) === 0 && pend({ adj: [{ ...up1, from: '2027-04' }] }) === 0 && pend({ adj: [{ ...up1, from: '2027-05' }] }) === 1 && pend({ adj: [{ ...up1, d: 0.25 }] }) === 1);
+ok('官方調整：套用過但月份或幅度被清空，會再提示', pend({ adj: [{ id: 'T1', from: '', dir: 'up', d: 0.125 }] }) === 1 && pend({ adj: [{ id: 'T1', from: '2027-01', dir: 'up', d: '' }] }) === 1);
+const OF2 = [...OF, { id: 'T2', eff: '2027-03-25', from: '2027-04', dir: 'up', d: 0.125 }], pend2 = adj => E.pendingAdj({ ...L, adj }, OF2).map(o => o.id).join();
+ok('連續兩次同幅度升息：自己加的一筆只抵一次', pend2([up1]) === 'T2' && pend2([{ id: 'T1', ...up1 }]) === 'T2' && pend2([up1, { ...up1, from: '2027-04' }]) === '' && pend2([]) === 'T1,T2', [pend2([up1]), pend2([{ id: 'T1', ...up1 }])]);
+ok('官方調整紀錄：欄位齊全、代號不重複', E.POLICY.rateAdj.every(o => o.id && /^\d{4}-\d{2}-\d{2}$/.test(o.eff) && E.YM.ok(o.from) && o.from >= o.eff.slice(0, 7) && ['up', 'down'].includes(o.dir) && o.d > 0 && near(Math.abs(o.sub1 - o.sub0), o.d, 1e-9) && o.src && o.url) && new Set(E.POLICY.rateAdj.map(o => o.id)).size === E.POLICY.rateAdj.length);
 
 // ---------- 8. 年度彙總
 const Y = E.byYear(R);
@@ -203,7 +259,7 @@ ok('逐月掃描也有合計', scan2.every(x => near(x.rent.total, x.rent.net + 
 // ---------- 12f. 每年彙總記錄月份範圍（圖表最後一年標月份用）
 const By = E.byYear(E.schedule(L));
 ok('byYear 月份範圍', By[0].m0 === '2024-04' && By[0].m1 === '2024-12' && By[0].n === 9 && By[1].m0 === '2025-01' && By[1].m1 === '2025-12');
-ok('設定檔：租金成長預設 1%，原本的值保留', E.norm({}).rent.growth === 1 && E.norm({ rent: { rent: 1 } }).rent.growth === 1 && E.norm({ rent: { growth: 0 } }).rent.growth === 0 && E.norm({}).v === 5);
+ok('設定檔：租金成長預設 1%，原本的值保留', E.norm({}).rent.growth === 1 && E.norm({ rent: { rent: 1 } }).rent.growth === 1 && E.norm({ rent: { growth: 0 } }).rent.growth === 0);
 
 // ---------- 13. 設定檔轉換（舊版也能匯入）
 const d0 = E.norm({});
@@ -223,10 +279,16 @@ ok('社區實價預設：含車位、不篩、不算 1 樓；房屋多車位坪�
 ok('社區實價設定保留', E.norm({ view: { cm: { mode: 'ex', rooms: [2] } } }).view.cm.rooms[0] === 2 && E.norm({ view: { cm: { mode: 'ex' } } }).view.cm.sort === 'ym');
 ok('norm 不改到原物件', (() => { const o = { loan: { amt: 1 } }; E.norm(o); return !o.view; })());
 
+const v5 = E.norm({ data: { v: 5, loan: { amt: 500, disb: '2024-06-01', rateMode: 'qingan', qa: { sub: 1.775, base: '' } }, rent: { growth: 2 } } });
+ok('v5 → v6：多了空的利率調整，算出來的還款表和舊版相同', v5.v === E.DATA_V && E.DATA_V === 6 && Array.isArray(v5.loan.adj) && v5.loan.adj.length === 0 && Array.isArray(v5.view.adjSkip) && v5.rent.growth === 2 && JSON.stringify(E.schedule(v5.loan)) === JSON.stringify(E.schedule((({ adj, ...o }) => o)(v5.loan))));
+const v6 = E.norm({ loan: { adj: [{ from: '2027-01', dir: 'up', d: 0.125, id: 'x' }, { from: '2028-01', dir: 'up', d: -0.25 }, { from: '2028-02', dir: 'down', d: -0.25 }, { from: '2028-03', d: '' }, null, 'x'] } }).loan.adj;
+ok('利率調整：保留代號、負數轉成降息、空白保留、壞資料丟掉', v6.length === 4 && v6[0].id === 'x' && v6[0].d === 0.125 && v6[1].dir === 'down' && v6[1].d === 0.25 && v6[2].dir === 'down' && v6[2].d === 0.25 && v6[3].dir === 'up' && v6[3].d === '');
+ok('負數在存檔前後算出來一樣', ['up', 'down'].every(dir => { const adj = [{ from: '2027-01', dir, d: -0.25 }]; return J(E.loanLadder({ ...LS, adj }), E.loanLadder({ ...LS, adj: E.norm({ loan: { adj } }).loan.adj })); }));
+
 // ---------- 13b. 示範資料（虛構）：補完欄位後能正常計算，出租、出售都看得到
 const DM = E.norm(E.DEMO_DATA);
 ok('示範資料：新青安 900 萬、寬限 36 期', DM.loan.rateMode === 'qingan' && DM.loan.amt === 900 && E.loanTiming(DM.loan).graceN === 36 && DM.v === E.DATA_V);
-ok('示範資料：2027-03 起 1.9%、補貼結束回原利率', E.rateAt(E.loanLadder(DM.loan), '2027-03') === 1.9 && near(E.rateAt(E.loanLadder(DM.loan), '2030-03'), 2.275, 1e-9));
+ok('示範資料：已含 2026-12 升息半碼（2027-01 起 1.9%、2027-03 起 2.025%、補貼結束 2.4%）', (l => E.rateAt(l, '2026-12') === 1.775 && near(E.rateAt(l, '2027-01'), 1.9, 1e-9) && near(E.rateAt(l, '2027-03'), 2.025, 1e-9) && near(E.rateAt(l, '2030-03'), 2.4, 1e-9))(E.loanLadder(DM.loan)));
 const dmS = { ...DM, rent: { ...DM.rent, start: '2027-03' } }, dmA = E.saleCalc(dmS, '2027-01'), dmB = E.saleCalc(dmS, '2027-01', { rented: true });
 ok('示範資料：自住滿 6 年可用優惠、出租路線有現金流', dmA.selfOK && !dmB.selfOK && dmB.flow.months > 30 && Number.isFinite(dmB.total));
 ok('示範資料不含出租開始與出售日（出租在進入示範時套用當月）', DM.rent.start === '' && DM.sale.date === '');
