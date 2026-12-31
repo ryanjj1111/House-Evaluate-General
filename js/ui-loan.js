@@ -49,7 +49,8 @@ function delRow(path, i) { const A = getP(path) || []; A.splice(i, 1); setP(path
 // 官方基準利率調整：一鍵套用、不用（記在 view.adjSkip，之後還是可以自己加）
 function useAdj(id) {
  const o = POLICY.rateAdj.find(x => x.id === id); if (!o) return;
- S.loan.adj.push({ from: o.from, dir: o.dir, d: o.d, id: o.id });
+ const x = { from: o.from, dir: o.dir, d: o.d, id: o.id }, i = S.loan.adj.findIndex(a => a.id === id);   // 套用過但月份或幅度被清空的，直接補回原來那筆
+ if (i < 0) S.loan.adj.push(x); else S.loan.adj[i] = x;
  save(); buildInputs(); calc(); toast(`已套用：${ymTxt(o.from)} 起${o.dir === 'down' ? '降' : '升'} ${o.d}%`);
 }
 function skipAdj(id) { if (!V().adjSkip.includes(id)) V().adjSkip.push(id); save(); calc(); }
@@ -63,12 +64,14 @@ function renderAdj() {
  const L = S.loan, o = $('adjOut'), n = $('adjNew'); if (!o || !n) return;
  const E = adjEffects(L), p0 = YM.p(L.disb);
  const early = L.adj.filter(a => YM.ok(a.from) && YM.p(a.from) < p0);
+ const half = L.adj.map((a, i) => [i + 1, [YM.ok(a.from) ? '' : '月份', +a.d ? '' : '幅度'].filter(Boolean)]).filter(x => x[1].length);
  o.innerHTML = E.map(x => `<div>${ymTxt(x.from)} 起${x.d < 0 ? '降' : '升'} ${pc(Math.abs(x.d))}：` + (x.r1 == null ? '不在還款期間，沒有影響' :
    `利率 ${pc(x.r0)} → <b>${pc(x.r1)}</b>，月付 ${f0(x.pay0)} → <b>${f0(x.pay1)} 元</b>（${sg(x.pay1 - x.pay0)}）`) + '</div>').join('') +
   early.map(a => `<div>⚠️ ${ymTxt(a.from)} 早於撥款月，沒有套用（撥款時的利率已經包含）。</div>`).join('') +
+  half.map(([i, m]) => `<div>⚠️ 第 ${i} 筆還沒填${m.join('、')}，沒有套用。</div>`).join('') +
   (E.length ? '<div>調整月份以前的利率、月付、餘額都不變。</div>' : '');
  n.innerHTML = openAdj().map(x => {
-  const e = adjEffects({ ...L, adj: [...L.adj, { ...x }] }).find(y => y.from === x.from) || {}, w = x.dir === 'down' ? '降' : '升';
+  const e = adjEffects({ ...L, adj: [...L.adj.filter(a => a.id !== x.id), { ...x }] }).find(y => y.id === x.id) || {}, w = x.dir === 'down' ? '降' : '升';
   // 已經把上面的利率改成調整後數字的，提醒先改回來，避免重複計算
   const sum = POLICY.qingan.sub, b = numOrNull(L.qa.base), same = (p, q) => p != null && Math.abs(p - q) < 1e-6;
   const dup = [same(numOrNull(L.qa.sub), x.sub1) ? `「補貼後利率」${pc(L.qa.sub)} → ${pc(x.sub0)}` : '', same(b, x.sub1 + sum) ? `「原利率」${pc(b)} → ${pc(x.sub0 + sum)}` : ''].filter(Boolean);
@@ -80,7 +83,7 @@ function renderAdj() {
 
 function calcLoan() {
  const L = S.loan;
- if (!(+L.amt > 0) || !YM.ok(L.disb)) { $('cards').innerHTML = '<div class="h">請先填寫貸款金額與撥款日。</div>'; R = null; return false; }
+ if (!(+L.amt > 0) || !YM.ok(L.disb)) { $('cards').innerHTML = '<div class="h">請先填寫貸款金額與撥款日。</div>'; ['loanInfo', 'ladChips', 'adjOut', 'adjNew', 'alerts', 'preOut', 'stT'].forEach(k => { if ($(k)) $(k).innerHTML = ''; }); R = null; return false; }
  renderAdj();
  const sm = loanSummary(L, NOW), T = sm.T, rows = sm.rows, ladder = loanLadder(L);
  const pe = (L.pre.some(x => +x.amt > 0) || +L.extra.amt > 0) ? prepayEffect(L, NOW) : null;
@@ -123,7 +126,7 @@ function calcLoan() {
   : `<div class="h" style="margin-top:6px">新增一筆試試看：例如明年拿 50 萬提前還款，可以省多少利息。</div>`;
 
  // 升息壓力
- const bps = [25, 50], cu = Math.round((+S.stressPct || 0) * 100); if (cu > 0 && !bps.includes(cu)) bps.push(cu);
+ const bps = [25, 50], cu = Math.round((+S.stressPct || 0) * 1000) / 10; if (cu > 0 && !bps.includes(cu)) bps.push(cu);
  const ss = cur ? stress(L, NOW, bps) : [];
  $('stT').innerHTML = cur ? `<tr><th>情境</th><th>本月起月付</th><th>每月增加</th><th>未來利息增加</th></tr><tr><td>目前利率</td><td>${f0(cur.base)}</td><td>—</td><td>—</td></tr>` +
   ss.map(x => `<tr><td>升息 ${+(x.bp / 100).toFixed(3)}%${x.bp % 25 === 0 ? `（${x.bp / 25} 碼）` : ''}</td><td>${f0(x.pay)}</td><td class="bad">+${f0(x.dPay)}</td><td class="bad">+${w1(x.dInt)} 萬</td></tr>`).join('') : '';

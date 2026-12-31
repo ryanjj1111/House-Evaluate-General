@@ -197,19 +197,25 @@ function rateFrom(L, from, rate) {
  return { ...L, rateMode: 'custom', ladder: [...lad, { from: String(from).slice(0, 7), r: +rate }] };
 }
 const breachLoan = rateFrom;   // 舊名稱
-// 每一筆利率調整的效果：那個月的利率與月付，調整前 → 調整後（前面的調整都已經算進去）
+// 每一筆利率調整的效果：開始影響的那一期（撥款月就調整的，看首期）的利率與月付，調整前 → 調整後（前面的調整都已經算進去）
 function adjEffects(L) {
  const A = adjList(L);
  return A.map((a, i) => {
-  const at = adj => schedule({ ...L, adj }).find(x => x.ym === a.from) || null, x0 = at(A.slice(0, i)), x1 = at(A.slice(0, i + 1));
-  return { from: a.from, d: adjDelta(a), r0: x0 ? x0.r : null, r1: x1 ? x1.r : null, pay0: x0 ? x0.base : null, pay1: x1 ? x1.base : null };
+  const at = adj => schedule({ ...L, adj }).find(x => x.ym >= a.from) || null, x0 = at(A.slice(0, i)), x1 = at(A.slice(0, i + 1));
+  return { id: a.id, from: a.from, d: adjDelta(a), r0: x0 ? x0.r : null, r1: x1 ? x1.r : null, pay0: x0 ? x0.base : null, pay1: x1 ? x1.base : null };
  });
 }
-// 還沒套用的官方基準利率調整（只有新青安）：撥款日在生效日以前，而且沒有套用過、也沒有自己加過同一個月同方向同幅度的
+// 還沒套用的官方基準利率調整（只有新青安）：撥款日在生效日以前，而且沒有套用過、也沒有自己加過
+// 自己加過＝同方向同幅度、月份差 3 個月以內（各銀行開始用新利率的月份不同）；自己加的一筆只抵一次官方調整。沒填完整的不算
 function pendingAdj(L, list = POLICY.rateAdj) {
  if (L.rateMode !== 'qingan' || !YM.ok(L.disb)) return [];
- const A = L.adj || [];
- return list.filter(o => String(L.disb) < o.eff && !A.some(a => a && (a.id === o.id || (YM.p(a.from) === YM.p(o.from) && near6(adjDelta(a), adjDelta(o))))));
+ const A = adjList(L), own = A.filter(a => !list.some(o => o.id === a.id));
+ return list.filter(o => {
+  if (!(String(L.disb) < o.eff) || A.some(a => a.id === o.id)) return false;
+  const i = own.findIndex(a => Math.abs(YM.p(a.from) - YM.p(o.from)) <= 3 && near6(adjDelta(a), adjDelta(o)));
+  if (i >= 0) own.splice(i, 1);
+  return i < 0;
+ });
 }
 const near6 = (a, b) => Math.abs(a - b) < 1e-6;
 

@@ -15,7 +15,7 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const f0 = v => Math.round(v || 0).toLocaleString('zh-TW');
 const w1 = v => (Math.round((v || 0) / 1e3) / 10).toLocaleString('zh-TW', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pc = v => (+v || 0).toFixed(3).replace(/0$/, '') + '%';
-const ymTxt = s => s ? String(s).replace('-', '/') : '—';
+const ymTxt = s => s ? esc(String(s).replace('-', '/')) : '—';   // 年月可能來自匯入的設定檔，一律跳脫
 const dur = m => { m = Math.max(0, m | 0); const y = Math.floor(m / 12), r = m % 12; return (y ? y + ' 年' : '') + (r ? (y ? ' ' : '') + r + ' 個月' : (y ? '' : '0 個月')); };
 const sg = v => (v >= 0 ? '+' : '−') + f0(Math.abs(v));
 const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent; };

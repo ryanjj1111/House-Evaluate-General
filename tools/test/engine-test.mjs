@@ -113,11 +113,21 @@ const SF = { loan: { ...LS, adj: [up1, { from: '2029-01', dir: 'up', d: 0.125 }]
 ok('轉貸＋利率調整：轉貸後照填的利率', RF.filter(x => x.ym >= '2028-01').every(x => x.r === 2.6) && near(RF.find(x => x.ym === '2027-12').r, 2.325, 1e-9));
 const ef = E.adjEffects({ ...L, adj: [up1] })[0];
 ok('調整前後的利率與月付', near(ef.r0, 1.775, 1e-9) && near(ef.r1, 1.9, 1e-9) && near(ef.pay1, j1.base, 0.01) && near(ef.pay0, R.find(x => x.ym === '2027-01').base, 0.01));
+// 多筆：每一筆的「調整前」要把前面的（含同一個月的）都先算進去
+const em = E.adjEffects({ ...L, adj: [{ from: '2027-01', dir: 'up', d: 0.25 }, { from: '2027-01', dir: 'up', d: 0.125, id: 'B' }, { from: '2027-02', dir: 'down', d: 0.25 }] });
+ok('多筆調整：前後利率接得起來', J(em.map(x => [x.r0, x.r1]), [[1.775, 2.025], [2.025, 2.15], [2.15, 1.9]]) && em[1].id === 'B' && near(em[0].pay1, em[1].pay0, 0.01), JSON.stringify(em));
+const e0 = E.adjEffects({ ...LS, adj: [{ from: '2025-02', dir: 'up', d: 0.125 }] })[0];
+ok('撥款月就調整：看首期，不會說沒有影響', near(e0.r0, 2.2, 1e-9) && near(e0.r1, 2.325, 1e-9) && e0.pay1 > e0.pay0, JSON.stringify(e0));
+ok('還清以後才調整：沒有影響', E.adjEffects({ ...LS, adj: [{ from: '2050-01', dir: 'up', d: 0.125 }] })[0].r1 === null);
 // 官方基準利率調整的提示
 const OF = [{ id: 'T1', eff: '2026-12-23', from: '2027-01', dir: 'up', d: 0.125 }];
 const pend = o => E.pendingAdj({ ...L, ...o }, OF).length;
 ok('官方調整：撥款在生效日前的新青安才提示', pend({}) === 1 && pend({ disb: '2026-12-22' }) === 1 && pend({ disb: '2026-12-23' }) === 0 && pend({ rateMode: 'single', rate: 2 }) === 0 && pend({ rateMode: 'custom', ladder: [] }) === 0);
 ok('官方調整：套用過（就算改了月份）或自己加過同一筆就不再提示', pend({ adj: [{ id: 'T1', from: '2027-02', dir: 'up', d: 0.125 }] }) === 0 && pend({ adj: [up1] }) === 0 && pend({ adj: [dn1] }) === 1);
+ok('官方調整：自己加的月份差 3 個月以內算同一筆，差更多、幅度不同的不算', pend({ adj: [{ ...up1, from: '2027-02' }] }) === 0 && pend({ adj: [{ ...up1, from: '2027-04' }] }) === 0 && pend({ adj: [{ ...up1, from: '2027-05' }] }) === 1 && pend({ adj: [{ ...up1, d: 0.25 }] }) === 1);
+ok('官方調整：套用過但月份或幅度被清空，會再提示', pend({ adj: [{ id: 'T1', from: '', dir: 'up', d: 0.125 }] }) === 1 && pend({ adj: [{ id: 'T1', from: '2027-01', dir: 'up', d: '' }] }) === 1);
+const OF2 = [...OF, { id: 'T2', eff: '2027-03-25', from: '2027-04', dir: 'up', d: 0.125 }], pend2 = adj => E.pendingAdj({ ...L, adj }, OF2).map(o => o.id).join();
+ok('連續兩次同幅度升息：自己加的一筆只抵一次', pend2([up1]) === 'T2' && pend2([{ id: 'T1', ...up1 }]) === 'T2' && pend2([up1, { ...up1, from: '2027-04' }]) === '' && pend2([]) === 'T1,T2', [pend2([up1]), pend2([{ id: 'T1', ...up1 }])]);
 ok('官方調整紀錄：欄位齊全、代號不重複', E.POLICY.rateAdj.every(o => o.id && /^\d{4}-\d{2}-\d{2}$/.test(o.eff) && E.YM.ok(o.from) && o.from >= o.eff.slice(0, 7) && ['up', 'down'].includes(o.dir) && o.d > 0 && near(Math.abs(o.sub1 - o.sub0), o.d, 1e-9) && o.src && o.url) && new Set(E.POLICY.rateAdj.map(o => o.id)).size === E.POLICY.rateAdj.length);
 
 // ---------- 8. 年度彙總
