@@ -17,7 +17,7 @@ const P = (P0, rPct, n) => { const i = rPct / 1200; return P0 * i / (1 - Math.po
 ok('pmt 1000萬 2% 360期', near(E.pmt(1e7, 0.02, 360), 36961.6, 0.5), E.pmt(1e7, 0.02, 360));
 ok('pmt 零利率', near(E.pmt(1200, 0, 12), 100, 1e-9));
 ok('nper 反推', E.nper(1e7, 0.02, E.pmt(1e7, 0.02, 360)) === 360);
-ok('年月加減', E.YM.add('2026-11', 3) === '2027-02' && E.YM.diff('2023-10', '2026-10') === 36);
+ok('年月加減', E.YM.add('2026-11', 3) === '2027-02' && E.YM.diff('2024-02', '2027-02') === 36);
 
 // ---------- 2. 新青安階梯（虛構撥款 2024-03）
 const Q = E.qinganLadder('2024-03', 1.775);
@@ -208,15 +208,15 @@ ok('設定檔：租金成長預設 1%，原本的值保留', E.norm({}).rent.gro
 // ---------- 13. 設定檔轉換（舊版也能匯入）
 const d0 = E.norm({});
 ok('空資料補預設', d0.v === E.DATA_V && d0.house.btype === '大樓' && d0.house.park === false && d0.view.mk.age === '5' && d0.view.mk.soc === true && d0.loan.rateMode === 'single' && d0.view.rng === '10' && d0.view.from === 'disb' && d0.rent.breach === false);
-const v1 = E.norm({ src: 'mine', mine: { v: 1, name: 'x', loan: { amt: 992, disb: '2023-10-21', rateMode: 'qingan', qa: { sub: 1.775 } }, stressBp: 50, rent: { qingan: true, breachRate: '' } }, ui: { tab: 'S' } });
-ok('v1 我的資料：搬出 mine、碼數轉百分比、qingan 不沿用', v1.loan.amt === 992 && v1.loan.rateMode === 'qingan' && v1.stressPct === 0.5 && v1.rent.breach === false && !('qingan' in v1.rent) && !('name' in v1) && v1.view.tab === 'L');
+const v1 = E.norm({ src: 'mine', mine: { v: 1, name: 'x', loan: { amt: 750, disb: '2024-05-10', rateMode: 'qingan', qa: { sub: 1.775 } }, stressBp: 50, rent: { qingan: true, breachRate: '' } }, ui: { tab: 'S' } });
+ok('v1 我的資料：搬出 mine、碼數轉百分比、qingan 不沿用', v1.loan.amt === 750 && v1.loan.rateMode === 'qingan' && v1.stressPct === 0.5 && v1.rent.breach === false && !('qingan' in v1.rent) && !('name' in v1) && v1.view.tab === 'L');
 const v2 = E.norm({ data: { v: 2, loan: { amt: 500 }, rent: { breach: true, newRate: 2.4 } } });
 ok('v2 匯出檔：保留違規與轉貸利率', v2.loan.amt === 500 && v2.rent.breach === true && v2.rent.newRate === 2.4 && v2.view.cv === 'bal');
 const v2u = E.norm({ loan: { amt: 1 }, ui: { tab: 'R', cv: 'pay', rng: 'all', pin: 1, open: { 2027: 1 } } });
 ok('v2 localStorage 的 ui 搬進 view', v2u.view.tab === 'R' && v2u.view.cv === 'pay' && v2u.view.rng === 'all' && v2u.view.pin === 1 && v2u.view.open[2027] === 1);
 const bad = E.norm({ loan: { rateMode: 'xx', pre: 'x' }, view: { tab: 'Z', rng: 7 } });
 ok('不合法的值改回預設', bad.loan.rateMode === 'single' && Array.isArray(bad.loan.pre) && bad.view.tab === 'L' && bad.view.rng === '10');
-const v3 = E.norm({ v: 3, house: { city: 'b', dist: '南區', rooms: 3, ping: 31.9 }, view: { fold: { market: 1 }, mk: { age: '10' } } });
+const v3 = E.norm({ v: 3, house: { city: 'b', dist: '北屯區', rooms: 3, ping: 28.5 }, view: { fold: { market: 1 }, mk: { age: '10' } } });
 ok('v3 → v4：房屋補完工年、型態、車位，保留原值與收合', v3.v === E.DATA_V && v3.v >= 4 && v3.house.rooms === 3 && v3.house.built === '' && v3.house.btype === '大樓' && v3.house.park === false && v3.view.fold.market === 1 && v3.view.mk.age === '10' && v3.view.mk.type === 'same');
 ok('舊的明細分頁（Y）改回房貸頁', E.norm({ view: { tab: 'Y' } }).view.tab === 'L' && E.norm({ view: { tab: 'X' } }).view.tab === 'X');
 ok('社區實價預設：含車位、不篩、不算 1 樓；房屋多車位坪數與車位價', (d => d.view.cm.mode === 'all' && d.view.cm.rooms.length === 0 && d.view.cm.no1 === true && d.house.carPing === '' && d.house.carPrice === '' && d.house.comm === null)(E.norm({})));

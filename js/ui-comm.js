@@ -118,7 +118,7 @@ async function cmList(code) {
    CM.nm = nm;
    if (nm.length) html += `<div class="sub">社區名冊</div>` + nm.map((x, j) => `<button class="cmi" onclick="cmName('${code}',${j})"><b>${esc(x[0])}</b><span>${esc(x[1])}${x[3] ? `・${x[3]} 年${x[2] ? '完工' : '使照'}` : ''}${x[4] ? `・${x[4]} 戶` : ''}</span><em>${x[2] ? '選這個' : '找社區'}</em></button>`).join('');
   }
-  if (!html) html = '<div class="h">找不到。社區名稱可能沒在名冊裡，試試路名（例如「福田」）。</div>';
+  if (!html) html = '<div class="h">找不到。社區名稱可能沒在名冊裡，試試路名（例如「文心」）。</div>';
  }
  o.innerHTML = html;
 }

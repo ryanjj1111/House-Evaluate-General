@@ -9,7 +9,7 @@ function buildLoanInputs() {
  $('loanIn').innerHTML = `<div class="g">${fld('loan.amt')}${fld('loan.disb')}${fld('loan.yrs')}${fld('loan.grace')}${fld('loan.method')}</div>
  <details style="margin-top:6px"><summary style="font-weight:600;font-size:12.5px">進階：對齊銀行實際扣款</summary>
   <div class="g3">${fld('loan.first')}${fld('loan.amStart')}${fld('loan.amN')}</div>
-  <div class="h" style="margin-top:4px">通常留空。銀行的第一次本息扣款月份或期數和這裡算的不同時再填，例如：首次本息月 2026-10、本息期數 324。</div></details>
+  <div class="h" style="margin-top:4px">通常留空。銀行的第一次本息扣款月份或期數和這裡算的不同時再填，例如：首次本息月 2027-04、本息期數 324。</div></details>
  <div class="h" id="loanInfo" style="margin-top:6px"></div>`;
 
  let r = `<div class="g">${fld('loan.rateMode')}${L.rateMode === 'single' ? fld('loan.rate') : '<div></div>'}</div>`;
